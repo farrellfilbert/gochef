@@ -19,6 +19,40 @@ class CheckoutScreen extends StatefulWidget {
   final String? initialPromoCode;
   const CheckoutScreen({super.key, required this.kitchenId, this.initialPromoCode});
 
+  /// Normalizes a delivery quote fee to USD dollars.
+  /// Uber Direct returns `fee` in integer cents (e.g. 1099 = $10.99), while
+  /// normalized backend responses include `fee_unit == 'USD_DOLLARS'`.
+  static double parseDeliveryQuoteFee(Map<String, dynamic> quoteMap, {double fallback = 4.00}) {
+    Map<String, dynamic> target = quoteMap;
+    if (target['fee'] == null && target['quotes'] is List && (target['quotes'] as List).isNotEmpty) {
+      final first = (target['quotes'] as List).first;
+      if (first is Map) {
+        target = Map<String, dynamic>.from(first);
+      }
+    }
+
+    final rawFee = target['fee'];
+    if (rawFee == null) return fallback;
+
+    final parsed = double.tryParse(rawFee.toString());
+    if (parsed == null || parsed <= 0) return fallback;
+
+    final feeUnit = target['fee_unit']?.toString() ?? '';
+    if (feeUnit == 'USD_DOLLARS') {
+      return double.parse(parsed.toStringAsFixed(2));
+    }
+
+    // Legacy / raw Uber Direct payload: `kind == 'delivery_quote'` or integer >= 100 cents
+    final isUberCentsPayload = target['kind']?.toString() == 'delivery_quote' ||
+        (rawFee is int && parsed >= 100) ||
+        (parsed >= 100 && parsed == parsed.roundToDouble());
+    if (isUberCentsPayload) {
+      return double.parse((parsed / 100.0).toStringAsFixed(2));
+    }
+
+    return double.parse(parsed.toStringAsFixed(2));
+  }
+
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
@@ -252,14 +286,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       
       if (quote != null && quote['success'] == true && quote['quote'] != null) {
-        double newFee = _baseDeliveryFee;
-        final q = quote['quote'];
-        if (q['fee'] != null) {
-           newFee = double.tryParse(q['fee'].toString()) ?? _baseDeliveryFee;
-        } else if (q['quotes'] != null && (q['quotes'] as List).isNotEmpty) {
-           newFee = double.tryParse(q['quotes'][0]['fee']?.toString() ?? '') ?? _baseDeliveryFee;
-        }
-        
+        final q = Map<String, dynamic>.from(quote['quote'] as Map);
+        final double newFee = CheckoutScreen.parseDeliveryQuoteFee(q, fallback: _baseDeliveryFee);
+
         setState(() {
            _baseDeliveryFee = newFee;
         });

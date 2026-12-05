@@ -175,6 +175,40 @@ void main() {
       expect(result.text, equals('4242 4242 4242 4242'));
     });
 
+    test('Uber Direct delivery quote converts cents (1099 -> \$10.99) and preserves USD dollars', () {
+      // Raw Uber Direct payload (cents)
+      final rawUber = {
+        'kind': 'delivery_quote',
+        'fee': 1099,
+        'currency': 'usd',
+      };
+      expect(CheckoutScreen.parseDeliveryQuoteFee(rawUber), equals(10.99));
+
+      // Normalized backend payload (USD_DOLLARS)
+      final normalized = {
+        'kind': 'delivery_quote',
+        'fee': 10.99,
+        'fee_cents': 1099,
+        'fee_unit': 'USD_DOLLARS',
+      };
+      expect(CheckoutScreen.parseDeliveryQuoteFee(normalized), equals(10.99));
+
+      // Nested quotes list in cents
+      final nested = {
+        'quotes': [
+          {'kind': 'delivery_quote', 'fee': 850}
+        ],
+      };
+      expect(CheckoutScreen.parseDeliveryQuoteFee(nested), equals(8.50));
+
+      // Mock fallback in dollars
+      final mockDollar = {
+        'fee': 5.25,
+        'fee_unit': 'USD_DOLLARS',
+      };
+      expect(CheckoutScreen.parseDeliveryQuoteFee(mockDollar), equals(5.25));
+    });
+
     test('Card Expiry Formatter auto-inserts slash after 2 digits', () {
       final formatter = CardExpiryInputFormatter();
       // User types '09'

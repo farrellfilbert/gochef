@@ -61,14 +61,39 @@ try {
     $quoteResult = UberService::getDeliveryQuote($pickupAddressString, $customerAddressStr);
 
     if ($quoteResult['success']) {
-        echo json_encode(['success' => true, 'quote' => $quoteResult['data']]);
+        $quoteData = $quoteResult['data'];
+        // Uber Direct API returns `fee` in minor units (cents), e.g. 1099 = $10.99.
+        // Normalize to USD dollars so all app clients display and charge the exact dollar amount.
+        if (isset($quoteData['fee'])) {
+            $rawCents = floatval($quoteData['fee']);
+            $quoteData['fee_cents'] = intval(round($rawCents));
+            $quoteData['fee'] = round($rawCents / 100.0, 2);
+            $quoteData['fee_unit'] = 'USD_DOLLARS';
+        }
+        if (isset($quoteData['quotes']) && is_array($quoteData['quotes'])) {
+            foreach ($quoteData['quotes'] as &$qItem) {
+                if (isset($qItem['fee'])) {
+                    $qCents = floatval($qItem['fee']);
+                    $qItem['fee_cents'] = intval(round($qCents));
+                    $qItem['fee'] = round($qCents / 100.0, 2);
+                    $qItem['fee_unit'] = 'USD_DOLLARS';
+                }
+            }
+            unset($qItem);
+        }
+        echo json_encode(['success' => true, 'quote' => $quoteData]);
     } else {
         // Fallback untuk testing: Jika Uber menolak alamat (misal karena di Indonesia), 
         // berikan mock fee dinamis agar UI di Flutter tetap update.
         $mockFee = rand(350, 750) / 100;
         echo json_encode([
             'success' => true, 
-            'quote' => ['fee' => $mockFee, 'currency_type' => 'USD'],
+            'quote' => [
+                'fee' => $mockFee,
+                'fee_cents' => intval(round($mockFee * 100)),
+                'fee_unit' => 'USD_DOLLARS',
+                'currency_type' => 'USD',
+            ],
             'note' => 'Mocked fee because Uber API returned: ' . $quoteResult['error']
         ]);
     }
