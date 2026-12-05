@@ -150,9 +150,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                   children: [
                     const Icon(Icons.support_agent, color: AppColors.primary, size: 22),
                     const SizedBox(width: 10),
-                    Text(
-                      'Direct Customer Support',
-                      style: AppTextStyles.bodyMd(color: Colors.white).copyWith(fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        'Direct Customer Support',
+                        style: AppTextStyles.bodyMd(color: Colors.white).copyWith(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),
@@ -162,9 +164,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     const Icon(Icons.sms_outlined, color: Colors.greenAccent, size: 18),
                     const SizedBox(width: 8),
                     const Text('Text Line: ', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
-                    SelectableText(
-                      '+1 (818) 925-8152',
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: SelectableText(
+                        '+1 (818) 925-8152',
+                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),
@@ -174,9 +178,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     const Icon(Icons.email_outlined, color: Colors.lightBlueAccent, size: 18),
                     const SizedBox(width: 8),
                     const Text('Email Us: ', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
-                    SelectableText(
-                      'Hello@GoChef.com',
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: SelectableText(
+                        'Hello@GoChef.com',
+                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),

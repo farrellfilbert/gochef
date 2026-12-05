@@ -510,7 +510,7 @@ class _LoginScreenState extends State<LoginScreen>
         borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -521,10 +521,13 @@ class _LoginScreenState extends State<LoginScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: AppTextStyles.labelMono(color: AppColors.onSurface),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyles.labelMono(color: AppColors.onSurface),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -554,14 +557,19 @@ class _LoginScreenState extends State<LoginScreen>
             color: AppColors.outlineVariant.withValues(alpha: 0.3),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Opacity(
-            opacity: 0.6,
-            child: Text(
-              'OR CONTINUE WITH EMAIL',
-              style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant).copyWith(
-                letterSpacing: 2,
+        Flexible(
+          flex: 3,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Opacity(
+              opacity: 0.6,
+              child: Text(
+                'OR CONTINUE WITH EMAIL',
+                style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant).copyWith(
+                  letterSpacing: 1.5,
+                ),
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
             ),
           ),
@@ -773,25 +781,33 @@ class _LoginScreenState extends State<LoginScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Password',
-            style: AppTextStyles.labelMono(color: Colors.white70),
-          ),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ForgotPasswordScreen(
-                    initialEmail: _emailController.text.trim(),
-                  ),
-                ),
-              );
-            },
+          Flexible(
             child: Text(
-              'Forgot Password?',
-              style: AppTextStyles.labelSm(color: Colors.white).copyWith(
-                fontWeight: FontWeight.bold,
+              'Password',
+              style: AppTextStyles.labelMono(color: Colors.white70),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ForgotPasswordScreen(
+                      initialEmail: _emailController.text.trim(),
+                    ),
+                  ),
+                );
+              },
+              child: Text(
+                'Forgot Password?',
+                style: AppTextStyles.labelSm(color: Colors.white).copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
               ),
             ),
           ),

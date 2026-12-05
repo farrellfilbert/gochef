@@ -168,12 +168,13 @@ class _ChefLoginScreenState extends State<ChefLoginScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.background,
           image: DecorationImage(
-            image: NetworkImage('https://images.unsplash.com/photo-1556155092-490a1ba16284?q=80&w=2000&auto=format&fit=crop'),
+            image: const NetworkImage('https://images.unsplash.com/photo-1556155092-490a1ba16284?q=80&w=2000&auto=format&fit=crop'),
             fit: BoxFit.cover,
-            colorFilter: ColorFilter.mode(Colors.black87, BlendMode.darken),
+            colorFilter: const ColorFilter.mode(Colors.black87, BlendMode.darken),
+            onError: (_, __) {},
           ),
         ),
         child: SafeArea(
@@ -240,25 +241,33 @@ class _ChefLoginScreenState extends State<ChefLoginScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'Password',
-                                    style: AppTextStyles.labelSm(color: Colors.white70),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => ForgotPasswordScreen(
-                                            initialEmail: _emailController.text.trim(),
-                                          ),
-                                        ),
-                                      );
-                                    },
+                                  Flexible(
                                     child: Text(
-                                      'Forgot Password?',
-                                      style: AppTextStyles.labelSm(color: Colors.white).copyWith(
-                                        fontWeight: FontWeight.bold,
+                                      'Password',
+                                      style: AppTextStyles.labelSm(color: Colors.white70),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => ForgotPasswordScreen(
+                                              initialEmail: _emailController.text.trim(),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      child: Text(
+                                        'Forgot Password?',
+                                        style: AppTextStyles.labelSm(color: Colors.white).copyWith(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.end,
                                       ),
                                     ),
                                   ),
@@ -295,9 +304,12 @@ class _ChefLoginScreenState extends State<ChefLoginScreen> {
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text(
-                                          _isLoading ? 'Loading...' : 'Login as Chef',
-                                          style: AppTextStyles.headlineMd(color: Colors.white),
+                                        Flexible(
+                                          child: Text(
+                                            _isLoading ? 'Loading...' : 'Login as Chef',
+                                            style: AppTextStyles.headlineMd(color: Colors.white),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
                                         if (!_isLoading) ...[
                                           const SizedBox(width: 8),

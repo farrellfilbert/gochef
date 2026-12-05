@@ -669,8 +669,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   Widget _buildFooterLinks() {
     return Center(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'Already have an account? ',
@@ -700,8 +701,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               GestureDetector(
                 onTap: () {

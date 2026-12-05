@@ -111,7 +111,12 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Add Certificate / Accreditation', style: AppTextStyles.headlineMd(color: Colors.white)),
+                      Expanded(
+                        child: Text(
+                          'Add Certificate / Accreditation',
+                          style: AppTextStyles.headlineMd(color: Colors.white),
+                        ),
+                      ),
                       IconButton(
                         icon: const Icon(Icons.close, color: Colors.white70),
                         onPressed: () => Navigator.pop(ctx),
@@ -121,6 +126,7 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     initialValue: selectedType,
+                    isExpanded: true,
                     dropdownColor: AppColors.surfaceContainerHigh,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
@@ -599,7 +605,12 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Certificates & Accreditations', style: AppTextStyles.headlineMd(color: Colors.white).copyWith(fontSize: 16)),
+                  Expanded(
+                    child: Text(
+                      'Certificates & Accreditations',
+                      style: AppTextStyles.headlineMd(color: Colors.white).copyWith(fontSize: 16),
+                    ),
+                  ),
                   TextButton.icon(
                     onPressed: _showAddCertificateDialog,
                     icon: const Icon(Icons.add, size: 18, color: Colors.white),

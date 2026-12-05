@@ -42,19 +42,20 @@ class OrderCompleteScreen extends StatelessWidget {
             FutureBuilder<UserModel>(
               future: ApiService.getProfile(),
               builder: (context, snapshot) {
-                String avatarUrl = 'https://gochef.my.id/assets/default_avatar.png';
-                if (snapshot.hasData && snapshot.data!.avatar.isNotEmpty) {
-                  avatarUrl = snapshot.data!.avatar;
-                }
+                final hasCustomAvatar = snapshot.hasData && snapshot.data!.avatar.isNotEmpty;
                 return Container(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    color: AppColors.surfaceContainerHigh,
                     border: Border.all(color: AppColors.outline.withValues(alpha: 0.2)),
                     image: DecorationImage(
-                      image: NetworkImage(avatarUrl),
+                      image: hasCustomAvatar
+                          ? NetworkImage(snapshot.data!.avatar)
+                          : const AssetImage('assets/images/logo_sunset_black.jpg') as ImageProvider,
                       fit: BoxFit.cover,
+                      onError: (_, __) {},
                     ),
                   ),
                 );
@@ -158,10 +159,12 @@ class OrderCompleteScreen extends StatelessWidget {
                             width: 64,
                             height: 64,
                             decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerHigh,
                               borderRadius: BorderRadius.circular(8),
                               image: DecorationImage(
-                                image: NetworkImage(kitchenAvatar.isNotEmpty ? kitchenAvatar : 'https://gochef.my.id/assets/default_avatar.png'),
+                                image: NetworkImage(kitchenAvatar.isNotEmpty ? kitchenAvatar : 'https://thegrubnextdoor.com/gochef_logo.png'),
                                 fit: BoxFit.cover,
+                                onError: (_, __) {},
                               ),
                             ),
                           ),
@@ -183,21 +186,30 @@ class OrderCompleteScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.schedule, color: AppColors.primary, size: 20),
-                              const SizedBox(width: 8),
-                              Builder(
-                                builder: (context) {
-                                  final time = DateTime.now().add(const Duration(minutes: 40));
-                                  final ampm = time.hour >= 12 ? 'PM' : 'AM';
-                                  final hr = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
-                                  final mn = time.minute.toString().padLeft(2, '0');
-                                  return Text('Estimated Arrival: $hr:$mn $ampm', style: AppTextStyles.labelSm(color: AppColors.onSurface));
-                                }
-                              ),
-                            ],
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.schedule, color: AppColors.primary, size: 20),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Builder(
+                                    builder: (context) {
+                                      final time = DateTime.now().add(const Duration(minutes: 40));
+                                      final ampm = time.hour >= 12 ? 'PM' : 'AM';
+                                      final hr = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+                                      final mn = time.minute.toString().padLeft(2, '0');
+                                      return Text(
+                                        'Estimated Arrival: $hr:$mn $ampm',
+                                        style: AppTextStyles.labelSm(color: AppColors.onSurface),
+                                        overflow: TextOverflow.ellipsis,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Text('\$${totalAmount.toStringAsFixed(2)}', style: AppTextStyles.headlineMd(color: Colors.white)),
                         ],
                       )
