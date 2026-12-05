@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../services/api_service.dart';
 import '../../services/audio_service.dart';
+import '../../models/kitchen_model.dart';
 import '../../models/order_model.dart';
 import '../chat/chat_screen.dart';
 
@@ -22,6 +23,8 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
   int _prevOrdersLength = -1;
   Timer? _pollingTimer;
   bool _isOpen = true;
+  String _businessHours = '09:00 AM - 10:00 PM PST';
+  KitchenModel? _kitchen;
   int? _kitchenId;
   bool _isTogglingStatus = false;
 
@@ -43,7 +46,11 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
           final detail = await ApiService.getKitchenDetail(_kitchenId!);
           if (detail != null && mounted) {
             setState(() {
+              _kitchen = detail;
               _isOpen = detail.isOpen;
+              _businessHours = detail.businessHours.contains('PST')
+                  ? detail.businessHours
+                  : '${detail.businessHours} PST';
             });
           }
         }
@@ -77,32 +84,52 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
       if (success && mounted) {
         setState(() {
           _isOpen = newStatus;
+          if (_kitchen != null) {
+            _kitchen = _kitchen!.copyWith(isOpen: newStatus);
+          }
         });
+        final outsideHours = _kitchen != null &&
+            !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
                 Icon(
-                  newStatus ? Icons.check_circle : Icons.pause_circle_outline,
-                  color: newStatus ? const Color(0xFF10B981) : Colors.orangeAccent,
+                  newStatus
+                      ? (outsideHours ? Icons.schedule : Icons.check_circle)
+                      : Icons.pause_circle_outline,
+                  color: newStatus
+                      ? (outsideHours ? Colors.amber : const Color(0xFF10B981))
+                      : Colors.orangeAccent,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    newStatus ? '🟢 Kitchen is now OPEN and accepting orders!' : '⏸️ Kitchen is now CLOSED / PAUSED',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                    newStatus
+                        ? (outsideHours
+                            ? 'Toggle ON, but current PST time is outside set hours ($_businessHours).'
+                            : '🟢 Kitchen is now OPEN and accepting orders!')
+                        : '⏸️ Kitchen closed early / paused manually.',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
               ],
             ),
+            action: (newStatus && outsideHours)
+                ? SnackBarAction(
+                    label: 'Adjust Hours',
+                    textColor: AppColors.primary,
+                    onPressed: _showAdjustHoursDialog,
+                  )
+                : null,
             backgroundColor: const Color(0xFF1E232E),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: const BorderSide(color: Colors.white12),
             ),
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: (newStatus && outsideHours) ? 5 : 2),
           ),
         );
       } else if (mounted) {
@@ -236,6 +263,185 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
     );
   }
 
+  TimeOfDay? _parseTimeStr(String rawTime) {
+    try {
+      final clean = rawTime.trim().toUpperCase();
+      final isPM = clean.contains('PM');
+      final isAM = clean.contains('AM');
+      final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(clean);
+      if (match != null) {
+        int hour = int.parse(match.group(1)!);
+        int minute = int.parse(match.group(2)!);
+        if (isPM && hour < 12) hour += 12;
+        if (isAM && hour == 12) hour = 0;
+        return TimeOfDay(hour: hour.clamp(0, 23), minute: minute.clamp(0, 59));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  String _format12h(TimeOfDay t) {
+    final period = t.hour >= 12 ? 'PM' : 'AM';
+    int h12 = t.hour % 12;
+    if (h12 == 0) h12 = 12;
+    return '${h12.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')} $period';
+  }
+
+  void _showAdjustHoursDialog() {
+    TimeOfDay openTime = const TimeOfDay(hour: 9, minute: 0);
+    TimeOfDay closeTime = const TimeOfDay(hour: 22, minute: 0);
+    bool modalIsOpen = _isOpen;
+
+    if (_businessHours.contains('-')) {
+      final parts = _businessHours.split('-');
+      if (parts.length == 2) {
+        final po = _parseTimeStr(parts[0]);
+        final pc = _parseTimeStr(parts[1]);
+        if (po != null) openTime = po;
+        if (pc != null) closeTime = pc;
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Kitchen Hours & Open/Close', style: AppTextStyles.headlineMd(color: Colors.white)),
+                      const Text(
+                        'Pacific Time (PST) • Auto-Close Enabled',
+                        style: TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white70),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerHigh.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Accepting Orders (Manual Toggle)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5)),
+                        Switch(
+                          value: modalIsOpen,
+                          activeThumbColor: const Color(0xFF10B981),
+                          onChanged: (val) => setModalState(() => modalIsOpen = val),
+                        ),
+                      ],
+                    ),
+                    const Divider(color: AppColors.ghostBorder),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Opening Time', style: TextStyle(color: Colors.white70)),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final picked = await showTimePicker(context: context, initialTime: openTime);
+                            if (picked != null) setModalState(() => openTime = picked);
+                          },
+                          icon: const Icon(Icons.access_time, color: AppColors.primary, size: 16),
+                          label: Text(_format12h(openTime), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 15)),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Closing Time (Auto-Close)', style: TextStyle(color: Colors.white70)),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final picked = await showTimePicker(context: context, initialTime: closeTime);
+                            if (picked != null) setModalState(() => closeTime = picked);
+                          },
+                          icon: const Icon(Icons.access_time_filled, color: AppColors.primary, size: 16),
+                          label: Text(_format12h(closeTime), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 15)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  ),
+                  onPressed: () async {
+                    final formatted = '${_format12h(openTime)} - ${_format12h(closeTime)} PST';
+                    if (_kitchenId != null) {
+                      await ApiService.updateKitchen({
+                        'kitchen_id': _kitchenId,
+                        'business_hours': formatted,
+                        'is_open': modalIsOpen ? 1 : 0,
+                      });
+                      if (mounted) {
+                        setState(() {
+                          _businessHours = formatted;
+                          _isOpen = modalIsOpen;
+                          if (_kitchen != null) {
+                            _kitchen = _kitchen!.copyWith(
+                              businessHours: formatted,
+                              isOpen: modalIsOpen,
+                            );
+                          }
+                        });
+                      }
+                    }
+                    if (context.mounted) Navigator.pop(context);
+                    if (mounted) {
+                      ScaffoldMessenger.of(this.context).showSnackBar(
+                        SnackBar(
+                          content: Text('Updated hours: $formatted'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Save Hours & Status', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildStoreStatusToggle() {
     if (_isTogglingStatus) {
       return const Center(
@@ -250,18 +456,22 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
       );
     }
 
+    final effectivelyOpen = _kitchen != null ? _kitchen!.isCurrentlyOpen : _isOpen;
+    final activeColor = effectivelyOpen ? const Color(0xFF10B981) : (_isOpen ? Colors.amber : Colors.redAccent);
+    final labelText = effectivelyOpen ? 'Store Open' : (_isOpen ? 'Auto-Closed' : 'Closed Early');
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
       child: InkWell(
         onTap: _toggleStoreStatus,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: _isOpen ? const Color(0xFF10B981).withValues(alpha: 0.15) : Colors.red.withValues(alpha: 0.15),
+            color: activeColor.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: _isOpen ? const Color(0xFF10B981) : Colors.redAccent,
+              color: activeColor,
               width: 1.2,
             ),
           ),
@@ -273,16 +483,16 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                 height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _isOpen ? const Color(0xFF10B981) : Colors.redAccent,
+                  color: activeColor,
                 ),
               ),
               const SizedBox(width: 6),
               Text(
-                _isOpen ? 'Store Open' : 'Store Closed',
+                labelText,
                 style: TextStyle(
-                  color: _isOpen ? const Color(0xFF10B981) : Colors.redAccent,
+                  color: activeColor,
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: 11.5,
                 ),
               ),
             ],
@@ -432,6 +642,11 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
         actions: [
           _buildStoreStatusToggle(),
           IconButton(
+            icon: const Icon(Icons.schedule, color: Colors.white),
+            tooltip: 'Adjust Open/Close Hours',
+            onPressed: _showAdjustHoursDialog,
+          ),
+          IconButton(
             icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
             tooltip: 'Verify Customer Pickup Code',
             onPressed: _showVerifyPickupDialog,
@@ -456,10 +671,10 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                 children: [
                   const Icon(Icons.pause_circle_outline, color: Colors.orangeAccent, size: 20),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Kitchen is paused. Customers cannot place new orders.',
-                      style: TextStyle(color: Colors.orangeAccent, fontSize: 13, fontWeight: FontWeight.w500),
+                      'Closed early / paused • Scheduled: $_businessHours',
+                      style: const TextStyle(color: Colors.orangeAccent, fontSize: 12.5, fontWeight: FontWeight.w600),
                     ),
                   ),
                   TextButton(
@@ -467,11 +682,68 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                     style: TextButton.styleFrom(
                       backgroundColor: Colors.orangeAccent,
                       foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: const Text('Open Store', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
+              ),
+            )
+          else if (_kitchen != null && !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime()))
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: Colors.amber.withValues(alpha: 0.14),
+              child: Row(
+                children: [
+                  const Icon(Icons.nights_stay_outlined, color: Colors.amber, size: 19),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Auto-closed outside set hours ($_businessHours).',
+                      style: const TextStyle(color: Colors.amber, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _showAdjustHoursDialog,
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.amber,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Adjust Hours', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+              color: AppColors.surfaceContainerHigh.withValues(alpha: 0.35),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.schedule, color: Color(0xFF10B981), size: 15),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Hours: $_businessHours (Auto-Close ON)',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                  GestureDetector(
+                    onTap: _showAdjustHoursDialog,
+                    child: const Text(
+                      'Adjust',
+                      style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),

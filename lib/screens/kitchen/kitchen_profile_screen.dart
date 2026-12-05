@@ -714,7 +714,7 @@ class _KitchenProfileScreenState extends State<KitchenProfileScreen> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '${KitchenComplianceHelper.countSubmitted(kitchen)}/10 Verified',
+                                  '${KitchenComplianceHelper.countSubmitted(kitchen)}/${KitchenComplianceHelper.standardCredentialTypes.length} Verified',
                                   style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 11),
                                 ),
                               ],

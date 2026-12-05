@@ -68,6 +68,10 @@ class KitchenModel {
   final String bankAccountNumber;
   final String bankRoutingNumber;
   final String stripeAccountId;
+  final String socialInstagram;
+  final String socialTiktok;
+  final String socialFacebook;
+  final String socialWebsite;
 
   KitchenModel({
     required this.id,
@@ -102,6 +106,10 @@ class KitchenModel {
     this.bankAccountNumber = '',
     this.bankRoutingNumber = '',
     this.stripeAccountId = '',
+    this.socialInstagram = '',
+    this.socialTiktok = '',
+    this.socialFacebook = '',
+    this.socialWebsite = '',
   });
 
   KitchenModel copyWith({
@@ -137,6 +145,10 @@ class KitchenModel {
     String? bankAccountNumber,
     String? bankRoutingNumber,
     String? stripeAccountId,
+    String? socialInstagram,
+    String? socialTiktok,
+    String? socialFacebook,
+    String? socialWebsite,
   }) {
     return KitchenModel(
       id: id ?? this.id,
@@ -171,6 +183,10 @@ class KitchenModel {
       bankAccountNumber: bankAccountNumber ?? this.bankAccountNumber,
       bankRoutingNumber: bankRoutingNumber ?? this.bankRoutingNumber,
       stripeAccountId: stripeAccountId ?? this.stripeAccountId,
+      socialInstagram: socialInstagram ?? this.socialInstagram,
+      socialTiktok: socialTiktok ?? this.socialTiktok,
+      socialFacebook: socialFacebook ?? this.socialFacebook,
+      socialWebsite: socialWebsite ?? this.socialWebsite,
     );
   }
 
@@ -202,6 +218,31 @@ class KitchenModel {
   /// to protect chef privacy until an order/purchase is made.
   bool get hasBankLinked => bankAccountNumber.trim().isNotEmpty || stripeAccountId.trim().isNotEmpty;
 
+  bool get hasSocialVerification =>
+      socialInstagram.trim().isNotEmpty ||
+      socialTiktok.trim().isNotEmpty ||
+      socialFacebook.trim().isNotEmpty ||
+      socialWebsite.trim().isNotEmpty;
+
+  static String formatSocialUrl(String platform, String raw) {
+    final clean = raw.trim();
+    if (clean.isEmpty) return '';
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+    final handle = clean.startsWith('@') ? clean.substring(1) : clean;
+    switch (platform.toLowerCase()) {
+      case 'instagram':
+        return 'https://instagram.com/$handle';
+      case 'tiktok':
+        return 'https://tiktok.com/@$handle';
+      case 'facebook':
+        return 'https://facebook.com/$handle';
+      default:
+        return 'https://$clean';
+    }
+  }
+
   bool get isSuperChef =>
       (rating >= 4.8 && totalReviews >= 2) ||
       isFeatured ||
@@ -210,7 +251,7 @@ class KitchenModel {
   bool matchesRole(String role) {
     final lowerRole = role.toLowerCase().trim();
     if (lowerRole.isEmpty || lowerRole == 'all' || lowerRole == 'all chefs') return true;
-    final text = '$cuisineType $name ${certificates.map((c) => c.title).join(' ')}'.toLowerCase();
+    final text = '$cuisineType $name $description ${certificates.map((c) => c.title).join(' ')}'.toLowerCase();
     if (lowerRole.contains('certified')) {
       return text.contains('certified') || certificates.any((c) => c.title.toLowerCase().contains('cert') || c.title.toLowerCase().contains('serv'));
     }
@@ -225,6 +266,15 @@ class KitchenModel {
     }
     if (lowerRole.contains('truck') || lowerRole.contains('birthday') || lowerRole.contains('event')) {
       return text.contains('truck') || text.contains('birthday') || text.contains('event');
+    }
+    if (lowerRole.contains('baker') || lowerRole.contains('bakery')) {
+      return text.contains('baker') ||
+          text.contains('bakery') ||
+          text.contains('bake') ||
+          text.contains('cake') ||
+          text.contains('cookie') ||
+          text.contains('muffin') ||
+          text.contains('pastr');
     }
     return text.contains(lowerRole);
   }
@@ -434,6 +484,10 @@ class KitchenModel {
       bankAccountNumber: json['bank_account_number']?.toString() ?? '',
       bankRoutingNumber: json['bank_routing_number']?.toString() ?? '',
       stripeAccountId: json['stripe_account_id']?.toString() ?? '',
+      socialInstagram: json['social_instagram']?.toString() ?? '',
+      socialTiktok: json['social_tiktok']?.toString() ?? '',
+      socialFacebook: json['social_facebook']?.toString() ?? '',
+      socialWebsite: json['social_website']?.toString() ?? '',
     );
   }
 }

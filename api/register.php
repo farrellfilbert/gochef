@@ -32,6 +32,11 @@ $kitchen_description = $input['kitchen_description'] ?? 'A new kitchen on GoChef
 $kitchen_avatar = $input['kitchen_avatar'] ?? '';
 $kitchen_cover = $input['kitchen_cover'] ?? '';
 $avatar = $input['avatar'] ?? '';
+$cuisine_type = $input['cuisine_type'] ?? 'Certified Chef';
+$social_instagram = trim($input['social_instagram'] ?? '');
+$social_tiktok = trim($input['social_tiktok'] ?? '');
+$social_facebook = trim($input['social_facebook'] ?? '');
+$social_website = trim($input['social_website'] ?? '');
 
 if (empty($name) || empty($email) || empty($password)) {
     http_response_code(400);
@@ -78,9 +83,20 @@ try {
     $kitchen_id = null;
 
     if ($role === 'chef') {
+        // Ensure social media & category columns exist
+        $alterCols = [
+            "ALTER TABLE kitchens ADD COLUMN social_instagram VARCHAR(255) DEFAULT NULL",
+            "ALTER TABLE kitchens ADD COLUMN social_tiktok VARCHAR(255) DEFAULT NULL",
+            "ALTER TABLE kitchens ADD COLUMN social_facebook VARCHAR(255) DEFAULT NULL",
+            "ALTER TABLE kitchens ADD COLUMN social_website VARCHAR(255) DEFAULT NULL",
+        ];
+        foreach ($alterCols as $sqlCol) {
+            try { $pdo->exec($sqlCol); } catch (Exception $ce) {}
+        }
+
         // Kitchen is created with is_verified = 0 (Pending Admin Approval)
-        $insert_kitchen = $pdo->prepare("INSERT INTO kitchens (user_id, name, description, avatar, cover_image, is_verified) VALUES (?, ?, ?, ?, ?, 0)");
-        $insert_kitchen->execute([$user_id, $kitchen_name, $kitchen_description, $kitchen_avatar, $kitchen_cover]);
+        $insert_kitchen = $pdo->prepare("INSERT INTO kitchens (user_id, name, description, cuisine_type, avatar, cover_image, social_instagram, social_tiktok, social_facebook, social_website, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+        $insert_kitchen->execute([$user_id, $kitchen_name, $kitchen_description, $cuisine_type, $kitchen_avatar, $kitchen_cover, $social_instagram, $social_tiktok, $social_facebook, $social_website]);
         $kitchen_id = $pdo->lastInsertId();
 
         // Notify admins about new chef application

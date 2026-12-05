@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../services/api_service.dart';
+import '../../models/kitchen_model.dart';
 import '../../main.dart';
 import '../auth/login_screen.dart';
 import '../chat/chat_screen.dart';
@@ -1146,6 +1148,102 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     );
   }
 
+  Widget _buildAdminChefSocialSection(Map<String, dynamic> chef) {
+    final ig = (chef['social_instagram'] ?? '').toString().trim();
+    final tiktok = (chef['social_tiktok'] ?? '').toString().trim();
+    final fb = (chef['social_facebook'] ?? '').toString().trim();
+    final web = (chef['social_website'] ?? '').toString().trim();
+
+    final entries = <Map<String, dynamic>>[
+      if (ig.isNotEmpty) {'label': 'IG: $ig', 'url': KitchenModel.formatSocialUrl('instagram', ig), 'icon': Icons.camera_alt_outlined, 'color': Colors.pinkAccent},
+      if (tiktok.isNotEmpty) {'label': 'TikTok: $tiktok', 'url': KitchenModel.formatSocialUrl('tiktok', tiktok), 'icon': Icons.music_note_outlined, 'color': Colors.cyanAccent},
+      if (fb.isNotEmpty) {'label': 'FB: $fb', 'url': KitchenModel.formatSocialUrl('facebook', fb), 'icon': Icons.facebook_outlined, 'color': Colors.blueAccent},
+      if (web.isNotEmpty) {'label': web, 'url': KitchenModel.formatSocialUrl('website', web), 'icon': Icons.link_rounded, 'color': Colors.greenAccent},
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerHigh.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: entries.isNotEmpty ? Colors.greenAccent.withValues(alpha: 0.3) : Colors.white12,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.verified_user_outlined,
+                size: 15,
+                color: entries.isNotEmpty ? Colors.greenAccent : Colors.white54,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Social Media Identity Verification',
+                style: TextStyle(
+                  color: entries.isNotEmpty ? Colors.greenAccent : Colors.white70,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (entries.isEmpty)
+            const Text(
+              'No social media accounts provided yet.',
+              style: TextStyle(color: Colors.white54, fontSize: 12),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: entries.map((e) {
+                return InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () async {
+                    final uri = Uri.tryParse(e['url'] as String);
+                    if (uri != null) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: (e['color'] as Color).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: (e['color'] as Color).withValues(alpha: 0.4)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(e['icon'] as IconData, size: 14, color: e['color'] as Color),
+                        const SizedBox(width: 5),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 210),
+                          child: Text(
+                            e['label'] as String,
+                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.open_in_new, size: 12, color: Colors.white70),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildChefApplicationsView(int pendingCount) {
 
     return Column(
@@ -1249,6 +1347,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                             ],
                                           ),
                                           const SizedBox(height: 4),
+                                          if (chef['cuisine_type'] != null && chef['cuisine_type'].toString().trim().isNotEmpty)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: 4),
+                                              child: Text(
+                                                'Category: ${chef['cuisine_type']}',
+                                                style: AppTextStyles.labelSm(color: AppColors.primary).copyWith(fontWeight: FontWeight.bold),
+                                              ),
+                                            ),
                                           Text('Applicant: ${chef['user_name'] ?? '-'} (${chef['user_email'] ?? '-'})',
                                               style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant)),
                                           if (chef['user_phone'] != null && chef['user_phone'].toString().isNotEmpty)
@@ -1272,6 +1378,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                     style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant),
                                   ),
                                 ),
+                                const SizedBox(height: 10),
+                                _buildAdminChefSocialSection(chef),
                                 if (isPending) ...[
                                   const SizedBox(height: 16),
                                   Row(

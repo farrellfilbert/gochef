@@ -11,9 +11,16 @@ if (!$id && !$user_id) {
 }
 
 try {
-    try {
-        $pdo->exec("ALTER TABLE kitchens ADD COLUMN certificates TEXT DEFAULT NULL");
-    } catch (Exception $e) {}
+    $alterCols = [
+        "ALTER TABLE kitchens ADD COLUMN certificates TEXT DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_instagram VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_tiktok VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_facebook VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_website VARCHAR(255) DEFAULT NULL",
+    ];
+    foreach ($alterCols as $sqlCol) {
+        try { $pdo->exec($sqlCol); } catch (Exception $e) {}
+    }
 
     if ($id > 0) {
         $stmt = $pdo->prepare("SELECT k.*, u.name as chef_name FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.id = ?");

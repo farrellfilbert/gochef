@@ -1151,11 +1151,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         elevation: 0,
         title: Row(
           children: [
-            Image.asset(
-              'assets/images/GoCheflogo.png',
-              width: 32,
-              height: 32,
-              fit: BoxFit.contain,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/images/logo_sunset_black.jpg',
+                width: 34,
+                height: 34,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Image.asset(
+                  'assets/images/GoCheflogo.png',
+                  width: 34,
+                  height: 34,
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
             const SizedBox(width: 10),
             Column(

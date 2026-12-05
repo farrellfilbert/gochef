@@ -34,11 +34,36 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
   final _kitchenNameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController(text: 'North Hollywood, CA');
+  final _instagramController = TextEditingController();
+  final _tiktokController = TextEditingController();
+  final _facebookController = TextEditingController();
+  final _websiteController = TextEditingController();
+  String _selectedRoleCategory = 'Certified Chef';
+  final List<String> _roleCategories = const [
+    'Certified Chef',
+    'Vetted Cook',
+    'Caterer',
+    'Street Vendor',
+    'Food Truck - Birthdays/Events',
+    'Baker',
+  ];
   double _latitude = 34.1722;
   double _longitude = -118.3765;
   bool _isLoading = false;
   XFile? _kitchenImage;
   final List<_PendingCertificate> _certificates = [];
+
+  @override
+  void dispose() {
+    _kitchenNameController.dispose();
+    _descriptionController.dispose();
+    _locationController.dispose();
+    _instagramController.dispose();
+    _tiktokController.dispose();
+    _facebookController.dispose();
+    _websiteController.dispose();
+    super.dispose();
+  }
 
   final List<String> _certTypes = [
     'Food Safety & Hygiene',
@@ -212,6 +237,20 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
   Future<void> _upgradeToChef() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final instagram = _instagramController.text.trim();
+    final tiktok = _tiktokController.text.trim();
+    final facebook = _facebookController.text.trim();
+    final website = _websiteController.text.trim();
+
+    if (instagram.isEmpty && tiktok.isEmpty && facebook.isEmpty && website.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please provide at least one social media profile for chef/identity verification'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
       String kitchenImageUrl = 'https://ui-avatars.com/api/?name=${Uri.encodeComponent(_kitchenNameController.text)}';
@@ -245,6 +284,11 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
           'user_id': widget.userId,
           'kitchen_name': _kitchenNameController.text.trim(),
           'kitchen_description': _descriptionController.text.trim(),
+          'cuisine_type': _selectedRoleCategory,
+          'social_instagram': instagram,
+          'social_tiktok': tiktok,
+          'social_facebook': facebook,
+          'social_website': website,
           'kitchen_avatar': kitchenImageUrl,
           'kitchen_cover': kitchenImageUrl,
           'location': _locationController.text.trim(),
@@ -380,12 +424,50 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
                 validator: (v) => v!.isEmpty ? 'Kitchen name is required' : null,
               ),
               const SizedBox(height: 16),
+              Text('Provider Category', style: AppTextStyles.headlineMd(color: Colors.white).copyWith(fontSize: 15)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _roleCategories.map((cat) {
+                  final isSel = _selectedRoleCategory == cat;
+                  return ChoiceChip(
+                    label: Text(
+                      cat,
+                      style: TextStyle(
+                        color: isSel ? Colors.white : Colors.white70,
+                        fontSize: 12,
+                        fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                    selected: isSel,
+                    selectedColor: AppColors.primary,
+                    backgroundColor: AppColors.surfaceContainerHigh,
+                    onSelected: (val) {
+                      if (val) setState(() => _selectedRoleCategory = cat);
+                    },
+                  );
+                }).toList(),
+              ),
+              if (_selectedRoleCategory == 'Baker')
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '🧁 Baker category is dedicated to cakes, cookies, muffins, and pastries.',
+                    style: AppTextStyles.labelSm(color: AppColors.primary),
+                  ),
+                ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _descriptionController,
                 style: const TextStyle(color: AppColors.onSurface),
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: 'Kitchen Description',
+                  hintText: _selectedRoleCategory == 'Baker'
+                      ? 'Tell foodies about your cakes, cookies, muffins & pastries...'
+                      : null,
+                  hintStyle: const TextStyle(color: Colors.white38),
                   labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(bottom: 40),
@@ -421,6 +503,95 @@ class _BecomeChefScreenState extends State<BecomeChefScreen> {
                   ),
                 ),
                 validator: (v) => v!.isEmpty ? 'Location address is required' : null,
+              ),
+              const SizedBox(height: 24),
+
+              // Social Media Identity Verification Section
+              Text('Social Media (Identity Verification)', style: AppTextStyles.headlineMd(color: Colors.white).copyWith(fontSize: 16)),
+              const SizedBox(height: 4),
+              Text(
+                'Provide at least one active social media account so our team can verify your chef identity.',
+                style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant).copyWith(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _instagramController,
+                style: const TextStyle(color: AppColors.onSurface),
+                decoration: InputDecoration(
+                  labelText: 'Instagram (@username or URL)',
+                  hintText: 'e.g. @mykitchen or https://instagram.com/mykitchen',
+                  hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                  labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                  prefixIcon: const Icon(Icons.camera_alt_outlined, color: Colors.pinkAccent),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _tiktokController,
+                style: const TextStyle(color: AppColors.onSurface),
+                decoration: InputDecoration(
+                  labelText: 'TikTok (@username or URL)',
+                  hintText: 'e.g. @mykitchen',
+                  hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                  labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                  prefixIcon: const Icon(Icons.music_note_outlined, color: Colors.cyanAccent),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _facebookController,
+                style: const TextStyle(color: AppColors.onSurface),
+                decoration: InputDecoration(
+                  labelText: 'Facebook Profile / Page URL',
+                  hintText: 'e.g. https://facebook.com/mykitchen',
+                  hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                  labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                  prefixIcon: const Icon(Icons.facebook_outlined, color: Colors.blueAccent),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _websiteController,
+                style: const TextStyle(color: AppColors.onSurface),
+                decoration: InputDecoration(
+                  labelText: 'Website / YouTube / Other Social URL',
+                  hintText: 'e.g. https://youtube.com/@mykitchen',
+                  hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                  labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                  prefixIcon: const Icon(Icons.link_rounded, color: Colors.white70),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white, width: 1.5),
+                  ),
+                ),
               ),
               const SizedBox(height: 28),
               

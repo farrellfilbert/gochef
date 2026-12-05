@@ -41,6 +41,62 @@ void main() {
 
       // Filter: Vetted Cook
       expect(vettedCookKitchen.matchesRole('Vetted Cook'), isTrue);
+
+      // Filter: Baker (cakes, cookies, muffins, pastries)
+      final bakerKitchen = KitchenModel(
+        id: 104,
+        name: 'Sweet Sunset Bakery',
+        cuisineType: 'Baker • Cakes, Cookies, Muffins & Pastries',
+        isOpen: true,
+      );
+      expect(bakerKitchen.matchesRole('Baker'), isTrue);
+      expect(certifiedKitchen.matchesRole('Baker'), isFalse);
+    });
+
+    test('6. Chef Social Media Verification & URL Formatting', () {
+      final unverifiedSocialKitchen = KitchenModel(
+        id: 301,
+        name: 'Plain Kitchen',
+      );
+      expect(unverifiedSocialKitchen.hasSocialVerification, isFalse);
+
+      final verifiedSocialKitchen = KitchenModel.fromJson({
+        'id': 302,
+        'name': 'Chef Dani Kitchen',
+        'social_instagram': '@chefdani',
+        'social_tiktok': '@chefdanibakes',
+        'social_facebook': 'chefdanipage',
+        'social_website': 'thegrubnextdoor.com',
+      });
+      expect(verifiedSocialKitchen.hasSocialVerification, isTrue);
+      expect(KitchenModel.formatSocialUrl('instagram', verifiedSocialKitchen.socialInstagram), equals('https://instagram.com/chefdani'));
+      expect(KitchenModel.formatSocialUrl('tiktok', verifiedSocialKitchen.socialTiktok), equals('https://tiktok.com/@chefdanibakes'));
+      expect(KitchenModel.formatSocialUrl('facebook', verifiedSocialKitchen.socialFacebook), equals('https://facebook.com/chefdanipage'));
+      expect(KitchenModel.formatSocialUrl('website', verifiedSocialKitchen.socialWebsite), equals('https://thegrubnextdoor.com'));
+    });
+
+    test('7. Combined Open/Close Toggle + Set Hours + Auto-Close & Adjust Time', () {
+      final kitchen = KitchenModel(
+        id: 401,
+        name: 'Sunset Bakery',
+        businessHours: '09:00 AM - 08:00 PM PST',
+        isOpen: true,
+      );
+
+      // 2:00 PM PST -> Open
+      expect(kitchen.isCurrentlyOpenAt(DateTime.utc(2026, 11, 4, 14, 0)), isTrue);
+
+      // 8:15 PM PST -> Auto-closed even if chef didn't toggle close early
+      expect(kitchen.isCurrentlyOpenAt(DateTime.utc(2026, 11, 4, 20, 15)), isFalse);
+
+      // Chef closes early at 3:00 PM PST via manual toggle
+      final closedEarly = kitchen.copyWith(isOpen: false);
+      expect(closedEarly.isCurrentlyOpenAt(DateTime.utc(2026, 11, 4, 15, 0)), isFalse);
+      expect(closedEarly.getOpenStatusTextAt(DateTime.utc(2026, 11, 4, 15, 0)), equals('Temporarily Closed'));
+
+      // Chef adjusts closing time to 10:00 PM PST -> Now open at 8:15 PM PST!
+      final adjustedLate = kitchen.copyWith(businessHours: '09:00 AM - 10:00 PM PST', isOpen: true);
+      expect(adjustedLate.isCurrentlyOpenAt(DateTime.utc(2026, 11, 4, 20, 15)), isTrue);
     });
 
     test('2. SUPER CHEF Badge Calculation', () {

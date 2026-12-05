@@ -95,6 +95,13 @@ class KitchenComplianceHelper {
       'desc': 'Preparation, cooking, and sanitation area photos uploaded',
       'icon': Icons.photo_library_outlined,
     },
+    {
+      'id': 'social_media',
+      'title': 'Social Media Verification',
+      'type': 'Social Media Verification',
+      'desc': 'Active social media handle/link provided for chef identity verification',
+      'icon': Icons.alternate_email_rounded,
+    },
   ];
 
   static List<KitchenComplianceItem> getComplianceItems(KitchenModel kitchen) {
@@ -161,6 +168,15 @@ class KitchenComplianceHelper {
         isSubmitted = matchingCert != null;
         statusText = isSubmitted ? 'Agreement Signed' : 'Not Provided';
         docUrl = matchingCert?.url;
+      } else if (id == 'social_media') {
+        isSubmitted = kitchen.hasSocialVerification;
+        final handles = <String>[
+          if (kitchen.socialInstagram.trim().isNotEmpty) 'IG: ${kitchen.socialInstagram.trim()}',
+          if (kitchen.socialTiktok.trim().isNotEmpty) 'TikTok: ${kitchen.socialTiktok.trim()}',
+          if (kitchen.socialFacebook.trim().isNotEmpty) 'FB: ${kitchen.socialFacebook.trim()}',
+          if (kitchen.socialWebsite.trim().isNotEmpty) kitchen.socialWebsite.trim(),
+        ];
+        statusText = isSubmitted ? handles.join(' • ') : 'Not Provided';
       }
 
       items.add(KitchenComplianceItem(

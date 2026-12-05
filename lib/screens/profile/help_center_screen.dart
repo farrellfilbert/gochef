@@ -98,12 +98,15 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           Center(
             child: Column(
               children: [
-                Image.asset(
-                  'assets/images/logo.png',
-                  width: 90,
-                  height: 90,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Image.asset('assets/images/GoCheflogo.png', width: 90, height: 90),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    'assets/images/logo_sunset_black.jpg',
+                    width: 90,
+                    height: 90,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Image.asset('assets/images/logo.png', width: 90, height: 90, fit: BoxFit.cover),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Opacity(

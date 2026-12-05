@@ -273,17 +273,25 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
       final clean = rawTime.trim().toUpperCase();
       final isPM = clean.contains('PM');
       final isAM = clean.contains('AM');
-      final timeOnly = clean.replaceAll('AM', '').replaceAll('PM', '').trim();
-      final parts = timeOnly.split(':');
-      if (parts.length == 2) {
-        int hour = int.parse(parts[0].trim());
-        int minute = int.parse(parts[1].trim());
+      final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(clean);
+      if (match != null) {
+        int hour = int.parse(match.group(1)!);
+        int minute = int.parse(match.group(2)!);
         if (isPM && hour < 12) hour += 12;
         if (isAM && hour == 12) hour = 0;
-        return TimeOfDay(hour: hour, minute: minute);
+        return TimeOfDay(hour: hour.clamp(0, 23), minute: minute.clamp(0, 59));
       }
     } catch (_) {}
     return null;
+  }
+
+  String _formatTime12Hour(TimeOfDay t) {
+    final period = t.hour >= 12 ? 'PM' : 'AM';
+    int hour12 = t.hour % 12;
+    if (hour12 == 0) hour12 = 12;
+    final hStr = hour12.toString().padLeft(2, '0');
+    final mStr = t.minute.toString().padLeft(2, '0');
+    return '$hStr:$mStr $period';
   }
 
   Future<void> _toggleKitchenStatus(bool newStatus) async {
@@ -298,31 +306,48 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
       'is_open': newStatus ? 1 : 0,
     });
     if (success && mounted) {
+      final outsideSetHours = _kitchen != null &&
+          !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: [
               Icon(
-                newStatus ? Icons.check_circle : Icons.pause_circle_outline,
-                color: newStatus ? const Color(0xFF10B981) : Colors.orangeAccent,
+                newStatus
+                    ? (outsideSetHours ? Icons.schedule : Icons.check_circle)
+                    : Icons.pause_circle_outline,
+                color: newStatus
+                    ? (outsideSetHours ? Colors.amber : const Color(0xFF10B981))
+                    : Colors.orangeAccent,
                 size: 20,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  newStatus ? 'Kitchen is now OPEN and accepting orders!' : 'Kitchen is now CLOSED / PAUSED',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                  newStatus
+                      ? (outsideSetHours
+                          ? 'Toggle ON, but current PST time is outside your set hours (${_kitchen!.businessHours}). Adjust hours if staying open now.'
+                          : 'Kitchen is now OPEN and accepting orders!')
+                      : 'Kitchen closed early / paused manually.',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ),
             ],
           ),
+          action: (newStatus && outsideSetHours)
+              ? SnackBarAction(
+                  label: 'Adjust Hours',
+                  textColor: AppColors.primary,
+                  onPressed: _showBusinessHoursDialog,
+                )
+              : null,
           backgroundColor: const Color(0xFF1E232E),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: const BorderSide(color: Colors.white12),
           ),
-          duration: const Duration(seconds: 2),
+          duration: Duration(seconds: (newStatus && outsideSetHours) ? 5 : 2),
         ),
       );
       _loadProfile();
@@ -366,21 +391,29 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Business Hours', style: AppTextStyles.headlineMd(color: Colors.white)),
-                      const Text(
-                        'Pacific Standard Time (PST)',
-                        style: TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Kitchen Hours & Open/Close', style: AppTextStyles.headlineMd(color: Colors.white)),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Pacific Time (PST) • Auto-closes at Closing Time',
+                          style: TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, color: Colors.white),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Set your regular open/close schedule so foodies know when you operate. Your kitchen automatically closes after closing time, or flip the switch off anytime to close early.',
+                style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant).copyWith(height: 1.35),
               ),
               const SizedBox(height: 16),
               Container(
@@ -394,7 +427,18 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Kitchen Status', style: AppTextStyles.bodyMd(color: Colors.white).copyWith(fontWeight: FontWeight.bold)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Accepting Orders (Manual Toggle)', style: AppTextStyles.bodyMd(color: Colors.white).copyWith(fontWeight: FontWeight.bold)),
+                              Text(
+                                isOpen ? 'Open during scheduled hours' : 'Closed early / paused manually',
+                                style: TextStyle(color: isOpen ? Colors.greenAccent : Colors.orangeAccent, fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
                         Switch(
                           value: isOpen,
                           activeThumbColor: AppColors.primary,
@@ -408,25 +452,27 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Opening Time', style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant)),
-                        TextButton(
+                        TextButton.icon(
                           onPressed: () async {
                             final picked = await showTimePicker(context: context, initialTime: openTime);
                             if (picked != null) setModalState(() => openTime = picked);
                           },
-                          child: Text(openTime.format(context), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                          icon: const Icon(Icons.access_time, color: AppColors.primary, size: 16),
+                          label: Text(_formatTime12Hour(openTime), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
                         ),
                       ],
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Closing Time', style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant)),
-                        TextButton(
+                        Text('Closing Time (Auto-Close)', style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant)),
+                        TextButton.icon(
                           onPressed: () async {
                             final picked = await showTimePicker(context: context, initialTime: closeTime);
                             if (picked != null) setModalState(() => closeTime = picked);
                           },
-                          child: Text(closeTime.format(context), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                          icon: const Icon(Icons.access_time_filled, color: AppColors.primary, size: 16),
+                          label: Text(_formatTime12Hour(closeTime), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
                         ),
                       ],
                     ),
@@ -443,35 +489,13 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                   ),
                   onPressed: () async {
-                    final formattedHours = '${openTime.format(context)} - ${closeTime.format(context)} PST';
+                    final formattedHours = '${_formatTime12Hour(openTime)} - ${_formatTime12Hour(closeTime)} PST';
                     if (_kitchenId != null) {
                       setState(() {
                         if (_kitchen != null) {
-                          _kitchen = KitchenModel(
-                            id: _kitchen!.id,
-                            userId: _kitchen!.userId,
-                            name: _kitchen!.name,
-                            chefName: _kitchen!.chefName,
-                            description: _kitchen!.description,
-                            avatar: _kitchen!.avatar,
-                            coverImage: _kitchen!.coverImage,
-                            rating: _kitchen!.rating,
-                            totalReviews: _kitchen!.totalReviews,
-                            cuisineType: _kitchen!.cuisineType,
-                            deliveryTime: _kitchen!.deliveryTime,
+                          _kitchen = _kitchen!.copyWith(
                             businessHours: formattedHours,
                             isOpen: isOpen,
-                            location: _kitchen!.location,
-                            latitude: _kitchen!.latitude,
-                            longitude: _kitchen!.longitude,
-                            isVerified: _kitchen!.isVerified,
-                            isFeatured: _kitchen!.isFeatured,
-                            createdAt: _kitchen!.createdAt,
-                            atmosphereImages: _kitchen!.atmosphereImages,
-                            certificates: _kitchen!.certificates,
-                            menuItems: _kitchen!.menuItems,
-                            reviews: _kitchen!.reviews,
-                            hasPurchased: _kitchen!.hasPurchased,
                           );
                         }
                       });
@@ -482,17 +506,19 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                       });
                       _loadProfile();
                     }
-                    if (mounted) {
+                    if (context.mounted) {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
-                          content: Text('Operating hours saved: $formattedHours (${isOpen ? "Open" : "Closed"})'),
+                          content: Text('Operating hours saved: $formattedHours (${isOpen ? "Active" : "Closed Early"})'),
                           backgroundColor: Colors.green,
                         ),
                       );
                     }
                   },
-                  child: const Text('Save Operating Hours', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                  child: const Text('Save Hours & Status', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -989,9 +1015,13 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                               ),
                               onPressed: () {
                                 Navigator.pop(context);
-                                _showUploadDocumentModal(item.title);
+                                if (item.id == 'social_media') {
+                                  _showSocialMediaDialog();
+                                } else {
+                                  _showUploadDocumentModal(item.title);
+                                }
                               },
-                              child: const Text('Upload', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
+                              child: Text(item.id == 'social_media' ? 'Add Link' : 'Upload', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
                             ),
                         ],
                       ),
@@ -1511,6 +1541,12 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
           ),
           // Actions
           if (item.isSubmitted) ...[
+            if (item.id == 'social_media')
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
+                tooltip: 'Edit Social Media',
+                onPressed: _showSocialMediaDialog,
+              ),
             if (item.documentUrl != null && item.documentUrl!.isNotEmpty)
               IconButton(
                 icon: const Icon(Icons.visibility_outlined, color: AppColors.primary, size: 20),
@@ -1530,12 +1566,14 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Please upload at least 3 photos in the Atmosphere Photos section above.')),
                   );
+                } else if (item.id == 'social_media') {
+                  _showSocialMediaDialog();
                 } else {
                   _showUploadDocumentModal(item.title);
                 }
               },
               icon: const Icon(Icons.add, size: 14, color: AppColors.primary),
-              label: const Text('Upload', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
+              label: Text(item.id == 'social_media' ? 'Add' : 'Upload', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               ),
@@ -1567,18 +1605,29 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
     final nameController = TextEditingController(text: _kitchen!.name);
     final aboutController = TextEditingController(text: _kitchen!.description);
     final timeController = TextEditingController(text: _kitchen!.deliveryTime);
-    final cuisineController = TextEditingController(text: _kitchen!.cuisineType);
     final rolesList = [
       'Certified Chef',
       'Vetted Cook',
       'Caterer',
       'Street Vendor',
       'Food Truck - Birthdays/Events',
+      'Baker',
     ];
     String selectedRole = rolesList.firstWhere(
       (r) => _kitchen!.cuisineType.toLowerCase().contains(r.toLowerCase().split(' ').first),
       orElse: () => 'Certified Chef',
     );
+    String strippedSpecialty = _kitchen!.cuisineType.trim();
+    for (final r in rolesList) {
+      if (strippedSpecialty.toLowerCase().startsWith('${r.toLowerCase()} •')) {
+        strippedSpecialty = strippedSpecialty.substring(r.length + 2).trim();
+        break;
+      } else if (strippedSpecialty.toLowerCase() == r.toLowerCase()) {
+        strippedSpecialty = '';
+        break;
+      }
+    }
+    final cuisineController = TextEditingController(text: strippedSpecialty);
     bool isSaving = false;
 
     showDialog(
@@ -1612,6 +1661,14 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                       );
                     }).toList(),
                   ),
+                  if (selectedRole == 'Baker')
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        '🧁 Baker category: Cakes, cookies, muffins & pastries.',
+                        style: TextStyle(color: AppColors.primary, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: nameController,
@@ -1635,7 +1692,12 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                   TextField(
                     controller: cuisineController,
                     style: const TextStyle(color: AppColors.onSurface),
-                    decoration: const InputDecoration(labelText: 'Cuisine Specialties', labelStyle: TextStyle(color: AppColors.onSurfaceVariant)),
+                    decoration: InputDecoration(
+                      labelText: 'Cuisine / Bakery Specialties',
+                      hintText: selectedRole == 'Baker' ? 'e.g. Cakes, Cookies, Muffins & Pastries' : 'e.g. Authentic Italian, BBQ',
+                      hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+                      labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                    ),
                   ),
                 ],
               ),
@@ -1660,8 +1722,11 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                       'delivery_time': timeController.text.trim(),
                       'cuisine_type': fullCuisine,
                     };
-                    bool success = await ApiService.updateKitchen(updateData);
+                    await ApiService.updateKitchen(updateData);
                     
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                    }
                     if (mounted) {
                       setState(() {
                         if (_kitchen != null) {
@@ -1673,15 +1738,16 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                           );
                         }
                       });
-                      Navigator.pop(context);
                       _loadProfile();
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(this.context).showSnackBar(
                         const SnackBar(content: Text('Kitchen profile updated! 🎉'), backgroundColor: Colors.green),
                       );
                     }
                   } catch (e) {
                     setDialogState(() => isSaving = false);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                    }
                   }
                 },
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -1693,6 +1759,179 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
           );
         });
       },
+    );
+  }
+
+  void _showSocialMediaDialog() {
+    final igController = TextEditingController(text: _kitchen?.socialInstagram ?? '');
+    final tiktokController = TextEditingController(text: _kitchen?.socialTiktok ?? '');
+    final fbController = TextEditingController(text: _kitchen?.socialFacebook ?? '');
+    final webController = TextEditingController(text: _kitchen?.socialWebsite ?? '');
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.verified_user, color: Colors.greenAccent, size: 22),
+                        const SizedBox(width: 8),
+                        Text('Social Media Verification', style: AppTextStyles.headlineMd(color: Colors.white)),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white70),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Link your active social media accounts for chef identity verification.',
+                  style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: igController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Instagram (@username or URL)',
+                    labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                    prefixIcon: const Icon(Icons.camera_alt_outlined, color: Colors.pinkAccent),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: tiktokController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'TikTok (@username or URL)',
+                    labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                    prefixIcon: const Icon(Icons.music_note_outlined, color: Colors.cyanAccent),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: fbController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Facebook Profile / Page URL',
+                    labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                    prefixIcon: const Icon(Icons.facebook_outlined, color: Colors.blueAccent),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: webController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Website / YouTube / Other Social URL',
+                    labelStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                    prefixIcon: const Icon(Icons.link_rounded, color: Colors.white70),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                    ),
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            final kid = _kitchenId ?? _kitchen?.id;
+                            if (kid == null) return;
+                            setModalState(() => isSaving = true);
+                            try {
+                              final ig = igController.text.trim();
+                              final tt = tiktokController.text.trim();
+                              final fb = fbController.text.trim();
+                              final wb = webController.text.trim();
+                              final ok = await ApiService.updateKitchen({
+                                'kitchen_id': kid,
+                                'social_instagram': ig,
+                                'social_tiktok': tt,
+                                'social_facebook': fb,
+                                'social_website': wb,
+                              });
+                              if (ok) {
+                                if (context.mounted) Navigator.pop(context);
+                                if (mounted) {
+                                  setState(() {
+                                    if (_kitchen != null) {
+                                      _kitchen = _kitchen!.copyWith(
+                                        socialInstagram: ig,
+                                        socialTiktok: tt,
+                                        socialFacebook: fb,
+                                        socialWebsite: wb,
+                                      );
+                                    }
+                                  });
+                                  _loadProfile();
+                                  ScaffoldMessenger.of(this.context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Social media verification links saved!'),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                setModalState(() => isSaving = false);
+                              }
+                            } catch (e) {
+                              setModalState(() => isSaving = false);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Failed to save: $e')),
+                                );
+                              }
+                            }
+                          },
+                    child: isSaving
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text('Save Social Media Links', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -2152,6 +2391,14 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
 
                 // Kitchen Earnings & Payout Card
                 _buildEarningsCard(),
+                const SizedBox(height: 20),
+
+                // Combined Kitchen Operating Hours + Manual Open/Close Toggle Card
+                _buildHoursAndStatusCard(),
+                const SizedBox(height: 20),
+
+                // Social Media Identity Verification Card
+                _buildSocialMediaCard(),
                 const SizedBox(height: 24),
 
                 // About Section
@@ -2372,7 +2619,7 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${KitchenComplianceHelper.countSubmitted(_kitchen!)}/10 Verified • Green dot indicates provided credentials',
+                      '${KitchenComplianceHelper.countSubmitted(_kitchen!)}/${KitchenComplianceHelper.standardCredentialTypes.length} Verified • Green dot indicates provided credentials',
                       style: AppTextStyles.labelSm(color: Colors.greenAccent).copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -2410,7 +2657,7 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                         context,
                         Icons.shield,
                         'Kitchen Inspection & Permits',
-                        'Upload documents & view verification details (${KitchenComplianceHelper.countSubmitted(_kitchen!)}/10 verified)',
+                        'Upload documents & view verification details (${KitchenComplianceHelper.countSubmitted(_kitchen!)}/${KitchenComplianceHelper.standardCredentialTypes.length} verified)',
                         onTap: _showKitchenInspectionDialog,
                       ),
                       Divider(color: AppColors.outlineVariant.withValues(alpha: 0.1), height: 1),
@@ -2453,7 +2700,205 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
     );
   }
 
+  Widget _buildHoursAndStatusCard() {
+    final k = _kitchen!;
+    final inHours = k.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
+    final effectivelyOpen = k.isCurrentlyOpen;
+    final hoursDisplay = k.businessHours.contains('PST') ? k.businessHours : '${k.businessHours} PST';
+
+    String statusLabel;
+    Color statusColor;
+    if (k.isVacationMode) {
+      statusLabel = 'ON VACATION';
+      statusColor = Colors.amber;
+    } else if (effectivelyOpen) {
+      statusLabel = 'OPEN NOW';
+      statusColor = const Color(0xFF10B981);
+    } else if (!k.isOpen) {
+      statusLabel = 'CLOSED EARLY';
+      statusColor = Colors.orangeAccent;
+    } else {
+      statusLabel = 'AUTO-CLOSED (OUTSIDE HOURS)';
+      statusColor = Colors.redAccent;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerHigh.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: statusColor.withValues(alpha: 0.6), blurRadius: 6),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        statusLabel,
+                        style: TextStyle(color: statusColor, fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 0.4),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    k.isOpen ? 'Open Toggle' : 'Closed Early',
+                    style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 4),
+                  Switch(
+                    value: k.isOpen,
+                    activeThumbColor: const Color(0xFF10B981),
+                    onChanged: _toggleKitchenStatus,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Divider(color: AppColors.ghostBorder, height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.schedule, color: AppColors.primary, size: 15),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            hoursDisplay,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      inHours
+                          ? 'Auto-closes at closing time if you don\'t close early'
+                          : 'Currently outside scheduled hours • Adjust time to open now',
+                      style: const TextStyle(color: Colors.white60, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _showBusinessHoursDialog,
+                icon: const Icon(Icons.edit_calendar_outlined, size: 15, color: Colors.white),
+                label: const Text('Adjust Hours', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppColors.primary.withValues(alpha: 0.7)),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSocialMediaCard() {
+    final k = _kitchen!;
+    final hasAny = k.hasSocialVerification;
+    final items = <String>[
+      if (k.socialInstagram.trim().isNotEmpty) 'IG: ${k.socialInstagram.trim()}',
+      if (k.socialTiktok.trim().isNotEmpty) 'TikTok: ${k.socialTiktok.trim()}',
+      if (k.socialFacebook.trim().isNotEmpty) 'FB: ${k.socialFacebook.trim()}',
+      if (k.socialWebsite.trim().isNotEmpty) k.socialWebsite.trim(),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerHigh.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: hasAny ? Colors.greenAccent.withValues(alpha: 0.35) : Colors.amber.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: (hasAny ? Colors.greenAccent : Colors.amber).withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.alternate_email_rounded,
+              color: hasAny ? Colors.greenAccent : Colors.amber,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Social Media Verification',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  hasAny
+                      ? items.join(' • ')
+                      : 'Add Instagram, TikTok, or Facebook for identity verification',
+                  style: TextStyle(
+                    color: hasAny ? Colors.greenAccent : Colors.white60,
+                    fontSize: 12,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: _showSocialMediaDialog,
+            child: Text(
+              hasAny ? 'Edit' : 'Add',
+              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOperationalGrid() {
+    final isCurrentlyOpen = _kitchen?.isCurrentlyOpen == true;
+    final hoursShort = (_kitchen?.businessHours ?? '09:00 AM - 10:00 PM').replaceAll(' PST', '');
+
     return GridView.count(
       crossAxisCount: 2,
       crossAxisSpacing: 12,
@@ -2498,15 +2943,15 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
           onTap: () => SupportHelper.openLiveSupportChat(context),
         ),
 
-        // 4. Store Open / Closed
+        // 4. Kitchen Hours & Open/Close
         _buildSquareBox(
-          icon: _kitchen?.isOpen == true ? Icons.storefront : Icons.storefront_outlined,
-          iconColor: _kitchen?.isOpen == true ? const Color(0xFF10B981) : Colors.redAccent,
-          title: 'Store Status',
-          subtitle: _kitchen?.isOpen == true ? 'OPEN (Accepting Orders)' : 'CLOSED (Paused)',
-          badgeText: _kitchen?.isOpen == true ? 'OPEN' : 'CLOSED',
-          badgeColor: _kitchen?.isOpen == true ? const Color(0xFF10B981) : Colors.redAccent,
-          onTap: () => _toggleKitchenStatus(!(_kitchen?.isOpen == true)),
+          icon: isCurrentlyOpen ? Icons.storefront : Icons.schedule,
+          iconColor: isCurrentlyOpen ? const Color(0xFF10B981) : Colors.orangeAccent,
+          title: 'Hours & Status',
+          subtitle: '$hoursShort PST',
+          badgeText: isCurrentlyOpen ? 'OPEN' : (_kitchen?.isOpen == false ? 'PAUSED' : 'CLOSED'),
+          badgeColor: isCurrentlyOpen ? const Color(0xFF10B981) : Colors.redAccent,
+          onTap: _showBusinessHoursDialog,
         ),
 
         // 5. Vacation & Break Mode

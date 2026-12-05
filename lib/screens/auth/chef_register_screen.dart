@@ -25,10 +25,38 @@ class _ChefRegisterScreenState extends State<ChefRegisterScreen> {
   final TextEditingController _kitchenController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _instagramController = TextEditingController();
+  final TextEditingController _tiktokController = TextEditingController();
+  final TextEditingController _facebookController = TextEditingController();
+  final TextEditingController _websiteController = TextEditingController();
+  String _selectedRoleCategory = 'Certified Chef';
+  final List<String> _roleCategories = const [
+    'Certified Chef',
+    'Vetted Cook',
+    'Caterer',
+    'Street Vendor',
+    'Food Truck - Birthdays/Events',
+    'Baker',
+  ];
   XFile? _selectedImage;
   XFile? _selectedChefImage;
   bool _isLoading = false;
   bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _kitchenController.dispose();
+    _descriptionController.dispose();
+    _passwordController.dispose();
+    _instagramController.dispose();
+    _tiktokController.dispose();
+    _facebookController.dispose();
+    _websiteController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
@@ -92,10 +120,23 @@ class _ChefRegisterScreenState extends State<ChefRegisterScreen> {
     final kitchenName = _kitchenController.text.trim();
     final description = _descriptionController.text.trim();
     final password = _passwordController.text.trim();
+    final instagram = _instagramController.text.trim();
+    final tiktok = _tiktokController.text.trim();
+    final facebook = _facebookController.text.trim();
+    final website = _websiteController.text.trim();
 
     if (name.isEmpty || email.isEmpty || password.isEmpty || kitchenName.isEmpty || description.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill all required fields')),
+      );
+      return;
+    }
+
+    if (instagram.isEmpty && tiktok.isEmpty && facebook.isEmpty && website.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please provide at least one social media profile for chef/identity verification'),
+        ),
       );
       return;
     }
@@ -130,6 +171,11 @@ class _ChefRegisterScreenState extends State<ChefRegisterScreen> {
           'role': 'chef',
           'kitchen_name': kitchenName,
           'kitchen_description': description,
+          'cuisine_type': _selectedRoleCategory,
+          'social_instagram': instagram,
+          'social_tiktok': tiktok,
+          'social_facebook': facebook,
+          'social_website': website,
           'kitchen_cover': kitchenImageUrl,
           'kitchen_avatar': kitchenImageUrl, // Kitchen's avatar is the same as kitchen cover
           'avatar': chefImageUrl, // Chef's personal avatar
@@ -329,8 +375,66 @@ class _ChefRegisterScreenState extends State<ChefRegisterScreen> {
                         _buildTextField(_kitchenController, "Hell's Kitchen", Icons.storefront_outlined),
                         const SizedBox(height: 16),
 
+                        _buildLabel('Provider Category'),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _roleCategories.map((cat) {
+                            final isSel = _selectedRoleCategory == cat;
+                            return ChoiceChip(
+                              label: Text(
+                                cat,
+                                style: TextStyle(
+                                  color: isSel ? Colors.white : Colors.white70,
+                                  fontSize: 12,
+                                  fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                                ),
+                              ),
+                              selected: isSel,
+                              selectedColor: AppColors.primary,
+                              backgroundColor: AppColors.surfaceContainerLow,
+                              onSelected: (val) {
+                                if (val) setState(() => _selectedRoleCategory = cat);
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        if (_selectedRoleCategory == 'Baker')
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              '🧁 Ideal for cakes, cookies, muffins & pastries.',
+                              style: AppTextStyles.labelSm(color: AppColors.primary),
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+
                         _buildLabel('About the Kitchen'),
-                        _buildTextField(_descriptionController, "Describe your culinary style...", Icons.description_outlined, maxLines: 3),
+                        _buildTextField(
+                          _descriptionController,
+                          _selectedRoleCategory == 'Baker'
+                              ? 'Describe your cakes, cookies, muffins & pastries...'
+                              : 'Describe your culinary style...',
+                          Icons.description_outlined,
+                          maxLines: 3,
+                        ),
+                        const SizedBox(height: 20),
+
+                        _buildLabel('Social Media (Chef / Identity Verification)'),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            'Provide at least one active social media profile so our team can verify your identity.',
+                            style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant),
+                          ),
+                        ),
+                        _buildTextField(_instagramController, 'Instagram (@username or profile URL)', Icons.camera_alt_outlined),
+                        const SizedBox(height: 12),
+                        _buildTextField(_tiktokController, 'TikTok (@username or profile URL)', Icons.music_note_outlined),
+                        const SizedBox(height: 12),
+                        _buildTextField(_facebookController, 'Facebook profile / page URL', Icons.facebook_outlined),
+                        const SizedBox(height: 12),
+                        _buildTextField(_websiteController, 'Website / YouTube / Other social URL', Icons.link_rounded),
                         const SizedBox(height: 16),
 
                         _buildLabel('Password'),

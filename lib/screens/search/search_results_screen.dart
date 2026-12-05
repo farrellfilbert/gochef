@@ -30,6 +30,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   String? _selectedPriceRange; // null, '$', '$$', '$$$'
   double _minRating = 0.0; // 0.0, 4.0, 4.5
   String? _selectedDietary; // null, 'Halal', 'Vegan', 'Vegetarian', 'Gluten-Free', 'Keto'
+  String? _selectedProviderRole; // null, 'Certified Chef', 'Vetted Cook', 'Caterer', ..., 'Baker'
   double _maxPrice = 100.0;
 
   @override
@@ -105,6 +106,25 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         final desc = d.description.toLowerCase();
         final cat = d.categoryName.toLowerCase();
         return hasTag || name.contains(queryTag) || desc.contains(queryTag) || cat.contains(queryTag);
+      }).toList();
+    }
+
+    // Provider Role filter (Chef, Cook, Caterer, ..., Baker)
+    if (_selectedProviderRole != null && _selectedProviderRole!.isNotEmpty) {
+      final role = _selectedProviderRole!;
+      kitchens = kitchens.where((k) => k.matchesRole(role)).toList();
+      final matchingKitchenIds = kitchens.map((k) => k.id).toSet();
+      dishes = dishes.where((d) {
+        if (matchingKitchenIds.contains(d.kitchenId)) return true;
+        if (role.toLowerCase() == 'baker') {
+          final text = '${d.name} ${d.description} ${d.categoryName}'.toLowerCase();
+          return text.contains('cake') ||
+              text.contains('cookie') ||
+              text.contains('muffin') ||
+              text.contains('pastr') ||
+              text.contains('bake');
+        }
+        return false;
       }).toList();
     }
 
@@ -389,6 +409,72 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     );
   }
 
+  void _showProviderRoleModal() {
+    const roles = [
+      'All',
+      'Certified Chef',
+      'Vetted Cook',
+      'Caterer',
+      'Street Vendor',
+      'Food Truck - Birthdays/Events',
+      'Baker',
+    ];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Filter by Provider Type', style: AppTextStyles.headlineMd(color: Colors.white)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: roles.map((role) {
+                  final isSel = (role == 'All' && _selectedProviderRole == null) || (_selectedProviderRole == role);
+                  return ChoiceChip(
+                    label: Text(role),
+                    selected: isSel,
+                    selectedColor: Colors.white,
+                    backgroundColor: AppColors.surfaceContainerHigh,
+                    labelStyle: TextStyle(
+                      color: isSel ? Colors.black : Colors.white,
+                      fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedProviderRole = (role == 'All') ? null : role;
+                      });
+                      Navigator.pop(ctx);
+                      _applyFilters();
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _showTuneFilterModal() {
     double tempMaxPrice = _maxPrice;
     double tempMinRating = _minRating;
@@ -466,6 +552,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                               _sortBy = 'relevance';
                               _selectedPriceRange = null;
                               _selectedDietary = null;
+                              _selectedProviderRole = null;
                             });
                             Navigator.pop(ctx);
                             _applyFilters();
@@ -731,6 +818,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                               hasAdd: _selectedDietary == null,
                               onTap: _showDietaryModal,
                             ),
+                            _buildFilterChip(
+                              _selectedProviderRole == null ? 'Provider' : _selectedProviderRole!,
+                              _selectedProviderRole != null,
+                              hasDropdown: true,
+                              onTap: _showProviderRoleModal,
+                            ),
                           ],
                         ),
                       ),
@@ -840,8 +933,34 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(kitchen.cuisineType, style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant)),
-                  const SizedBox(height: 8),
+                  Text(kitchen.cuisineType, style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: kitchen.isCurrentlyOpen ? const Color(0xFF10B981) : Colors.redAccent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          '${kitchen.isCurrentlyOpen ? "Open" : "Closed"} • ${kitchen.businessHours.replaceAll(" PST", "")} PST',
+                          style: TextStyle(
+                            color: kitchen.isCurrentlyOpen ? const Color(0xFF10B981) : Colors.white60,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       const Icon(Icons.location_on_outlined, size: 14, color: AppColors.onSurfaceVariant),

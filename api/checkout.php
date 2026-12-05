@@ -2,6 +2,43 @@
 require_once 'db_connect.php';
 require_once 'email_helper.php';
 
+function parseKitchenTimeMinutes($str) {
+    $clean = strtoupper(trim($str));
+    if (preg_match('/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/', $clean, $m)) {
+        $h = intval($m[1]);
+        $min = isset($m[2]) && $m[2] !== '' ? intval($m[2]) : 0;
+        $meridian = $m[3] ?? '';
+        if ($meridian === 'PM' && $h < 12) $h += 12;
+        if ($meridian === 'AM' && $h === 12) $h = 0;
+        return $h * 60 + $min;
+    }
+    return null;
+}
+
+function isWithinKitchenHours($hoursStr, $scheduledTime = null) {
+    $hoursStr = trim((string)$hoursStr);
+    if ($hoursStr === '') return true;
+    $parts = preg_split('/\s*[-–—]\s*|\s+to\s+/i', $hoursStr);
+    if (count($parts) !== 2) return true;
+    $startMin = parseKitchenTimeMinutes($parts[0]);
+    $endMin = parseKitchenTimeMinutes($parts[1]);
+    if ($startMin === null || $endMin === null) return true;
+
+    if (!empty($scheduledTime)) {
+        $targetMin = parseKitchenTimeMinutes($scheduledTime);
+        if ($targetMin === null) return true;
+    } else {
+        $pt = new DateTime('now', new DateTimeZone('America/Los_Angeles'));
+        $targetMin = intval($pt->format('G')) * 60 + intval($pt->format('i'));
+    }
+
+    if ($startMin <= $endMin) {
+        return $targetMin >= $startMin && $targetMin <= $endMin;
+    } else {
+        return $targetMin >= $startMin || $targetMin <= $endMin;
+    }
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'POST') {
@@ -53,8 +90,9 @@ if ($method === 'POST') {
         if ($kInfo) {
             $isOpenVal = isset($kInfo['is_open']) ? intval($kInfo['is_open']) : 1;
             $isVacation = isset($kInfo['vacation_mode']) ? intval($kInfo['vacation_mode']) : 0;
-            if ($isOpenVal === 0 || $isVacation === 1) {
-                $hoursStr = !empty($kInfo['business_hours']) ? $kInfo['business_hours'] : '09:00 AM - 10:00 PM PST';
+            $hoursStr = !empty($kInfo['business_hours']) ? $kInfo['business_hours'] : '09:00 AM - 10:00 PM PST';
+            $withinHours = isWithinKitchenHours($hoursStr, $dine_in_time);
+            if ($isOpenVal === 0 || $isVacation === 1 || !$withinHours) {
                 echo json_encode([
                     'success' => false,
                     'error' => "You are contacting '" . $kInfo['name'] . "' outside of their business hours, please try between " . $hoursStr . "."

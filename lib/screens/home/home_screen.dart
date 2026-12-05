@@ -43,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'Caterer',
     'Street Vendor',
     'Food Truck - Birthdays/Events',
+    'Baker',
   ];
 
   final List<Map<String, String>> _dietaryFilters = const [
@@ -359,6 +360,32 @@ class _HomeScreenState extends State<HomeScreen> {
                             Builder(
                               builder: (context) {
                                 final filtered = featuredKitchens.where((k) => k.matchesRole(_selectedChefRole)).toList();
+                                if (filtered.isEmpty && _selectedChefRole != 'All Chefs') {
+                                  return Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceContainerHigh.withValues(alpha: 0.35),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: Colors.white12),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          _selectedChefRole == 'Baker' ? Icons.cake_outlined : Icons.storefront_outlined,
+                                          color: AppColors.primary,
+                                          size: 32,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'No $_selectedChefRole kitchens available right now.',
+                                          style: AppTextStyles.bodyMd(color: Colors.white70),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
                                 final displayList = filtered.isNotEmpty ? filtered : featuredKitchens;
                                 return SingleChildScrollView(
                                   scrollDirection: Axis.horizontal,
@@ -634,7 +661,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(kitchen.name, style: AppTextStyles.headlineMd(color: AppColors.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 4),
-                        Text(kitchen.cuisineType, style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant)),
+                        Text(kitchen.cuisineType, style: AppTextStyles.labelSm(color: AppColors.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: kitchen.isCurrentlyOpen ? const Color(0xFF10B981) : Colors.redAccent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                '${kitchen.isCurrentlyOpen ? "Open" : "Closed"} • ${kitchen.businessHours.replaceAll(" PST", "")} PST',
+                                style: TextStyle(
+                                  color: kitchen.isCurrentlyOpen ? const Color(0xFF10B981) : Colors.white60,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

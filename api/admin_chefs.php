@@ -7,7 +7,18 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     $filter = isset($_GET['filter']) ? $_GET['filter'] : 'all'; // 'pending', 'approved', 'all'
     
+    $alterCols = [
+        "ALTER TABLE kitchens ADD COLUMN social_instagram VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_tiktok VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_facebook VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_website VARCHAR(255) DEFAULT NULL",
+    ];
+    foreach ($alterCols as $sqlCol) {
+        try { $pdo->exec($sqlCol); } catch (Exception $ce) {}
+    }
+
     $sql = "SELECT k.id as kitchen_id, k.name as kitchen_name, k.description as kitchen_description, 
+                   k.cuisine_type, k.social_instagram, k.social_tiktok, k.social_facebook, k.social_website,
                    k.avatar as kitchen_avatar, k.cover_image as kitchen_cover, k.is_verified, 
                    COALESCE(k.status, 'active') as kitchen_status,
                    k.created_at, u.id as user_id, u.name as user_name, u.email as user_email, 

@@ -22,6 +22,14 @@ $kitchen_cover = $input['kitchen_cover'] ?? '';
 $location = $input['location'] ?? 'North Hollywood, CA';
 $latitude = isset($input['latitude']) ? floatval($input['latitude']) : 34.1722;
 $longitude = isset($input['longitude']) ? floatval($input['longitude']) : -118.3765;
+$cuisine_type = $input['cuisine_type'] ?? 'Certified Chef';
+$social_instagram = trim($input['social_instagram'] ?? '');
+$social_tiktok = trim($input['social_tiktok'] ?? '');
+$social_facebook = trim($input['social_facebook'] ?? '');
+$social_website = trim($input['social_website'] ?? '');
+$certificates = isset($input['certificates'])
+    ? (is_string($input['certificates']) ? $input['certificates'] : json_encode($input['certificates']))
+    : null;
 
 if (!$user_id || empty($kitchen_name)) {
     http_response_code(400);
@@ -51,9 +59,21 @@ try {
         exit();
     }
     
+    // Ensure social media & certificates columns exist
+    $alterCols = [
+        "ALTER TABLE kitchens ADD COLUMN certificates TEXT DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_instagram VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_tiktok VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_facebook VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_website VARCHAR(255) DEFAULT NULL",
+    ];
+    foreach ($alterCols as $sqlCol) {
+        try { $pdo->exec($sqlCol); } catch (Exception $ce) {}
+    }
+
     // Create kitchen with is_verified = 0 (Pending admin approval)
-    $insert_kitchen = $pdo->prepare("INSERT INTO kitchens (user_id, name, description, avatar, cover_image, location, latitude, longitude, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)");
-    $insert_kitchen->execute([$user_id, $kitchen_name, $kitchen_description, $kitchen_avatar, $kitchen_cover, $location, $latitude, $longitude]);
+    $insert_kitchen = $pdo->prepare("INSERT INTO kitchens (user_id, name, description, cuisine_type, avatar, cover_image, location, latitude, longitude, certificates, social_instagram, social_tiktok, social_facebook, social_website, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+    $insert_kitchen->execute([$user_id, $kitchen_name, $kitchen_description, $cuisine_type, $kitchen_avatar, $kitchen_cover, $location, $latitude, $longitude, $certificates, $social_instagram, $social_tiktok, $social_facebook, $social_website]);
     $kitchen_id = $pdo->lastInsertId();
     
     // Notify admin

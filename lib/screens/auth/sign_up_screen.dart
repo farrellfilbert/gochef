@@ -398,10 +398,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                     ),
                     // Title
-                    Image.asset(
-                      'assets/images/GoCheflogo.png',
-                      height: 32,
-                      fit: BoxFit.contain,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/images/logo_sunset_black.jpg',
+                        width: 36,
+                        height: 36,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Image.asset(
+                          'assets/images/GoCheflogo.png',
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
                     // Spacer
                     const SizedBox(width: 40),

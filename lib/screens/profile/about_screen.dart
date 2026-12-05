@@ -24,12 +24,15 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(
-                'assets/images/logo.png',
-                width: 100,
-                height: 100,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Image.asset('assets/images/GoCheflogo.png', width: 100, height: 100),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Image.asset(
+                  'assets/images/logo_sunset_black.jpg',
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image.asset('assets/images/logo.png', width: 100, height: 100, fit: BoxFit.cover),
+                ),
               ),
               const SizedBox(height: 8),
               Opacity(

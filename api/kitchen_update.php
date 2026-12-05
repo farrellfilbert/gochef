@@ -133,6 +133,37 @@ if (isset($data->vacation_message)) {
     $params[] = $data->vacation_message;
     $types .= "s";
 }
+if (isset($data->social_instagram) || isset($data->social_tiktok) || isset($data->social_facebook) || isset($data->social_website)) {
+    $alterSocialCols = [
+        "ALTER TABLE kitchens ADD COLUMN social_instagram VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_tiktok VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_facebook VARCHAR(255) DEFAULT NULL",
+        "ALTER TABLE kitchens ADD COLUMN social_website VARCHAR(255) DEFAULT NULL",
+    ];
+    foreach ($alterSocialCols as $sqlCol) {
+        try { $pdo->exec($sqlCol); } catch (Exception $e) {}
+    }
+}
+if (isset($data->social_instagram)) {
+    $updateFields[] = "social_instagram = ?";
+    $params[] = trim($data->social_instagram);
+    $types .= "s";
+}
+if (isset($data->social_tiktok)) {
+    $updateFields[] = "social_tiktok = ?";
+    $params[] = trim($data->social_tiktok);
+    $types .= "s";
+}
+if (isset($data->social_facebook)) {
+    $updateFields[] = "social_facebook = ?";
+    $params[] = trim($data->social_facebook);
+    $types .= "s";
+}
+if (isset($data->social_website)) {
+    $updateFields[] = "social_website = ?";
+    $params[] = trim($data->social_website);
+    $types .= "s";
+}
 
 if (empty($updateFields)) {
     http_response_code(400);
