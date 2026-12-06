@@ -75,6 +75,16 @@ if (isset($data->is_open)) {
     $params[] = intval($data->is_open);
     $types .= "i";
 }
+if (isset($data->manual_override)) {
+    try {
+        $pdo->exec("ALTER TABLE kitchens ADD COLUMN manual_override VARCHAR(20) NOT NULL DEFAULT 'auto'");
+    } catch (Exception $e) {}
+    $allowedOverrides = ['auto', 'force_open', 'force_closed'];
+    $overrideVal = in_array($data->manual_override, $allowedOverrides, true) ? $data->manual_override : 'auto';
+    $updateFields[] = "manual_override = ?";
+    $params[] = $overrideVal;
+    $types .= "s";
+}
 if (isset($data->latitude)) {
     $updateFields[] = "latitude = ?";
     $params[] = floatval($data->latitude);

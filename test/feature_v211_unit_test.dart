@@ -92,7 +92,7 @@ void main() {
       // Chef closes early at 3:00 PM PST via manual toggle
       final closedEarly = kitchen.copyWith(isOpen: false);
       expect(closedEarly.isCurrentlyOpenAt(DateTime.utc(2026, 11, 4, 15, 0)), isFalse);
-      expect(closedEarly.getOpenStatusTextAt(DateTime.utc(2026, 11, 4, 15, 0)), equals('Temporarily Closed'));
+      expect(closedEarly.getOpenStatusTextAt(DateTime.utc(2026, 11, 4, 15, 0)), equals('Closed Early'));
 
       // Chef adjusts closing time to 10:00 PM PST -> Now open at 8:15 PM PST!
       final adjustedLate = kitchen.copyWith(businessHours: '09:00 AM - 10:00 PM PST', isOpen: true);

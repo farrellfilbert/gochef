@@ -49,6 +49,7 @@ class KitchenModel {
   final String deliveryTime;
   final String businessHours;
   final bool isOpen;
+  final String manualOverride; // 'auto', 'force_open', 'force_closed'
   final bool isVacationMode;
   final String? vacationReturnDate;
   final String? vacationMessage;
@@ -87,6 +88,7 @@ class KitchenModel {
     this.deliveryTime = '20-30 min',
     this.businessHours = '09:00 AM - 10:00 PM',
     this.isOpen = true,
+    this.manualOverride = 'auto',
     this.isVacationMode = false,
     this.vacationReturnDate,
     this.vacationMessage,
@@ -126,6 +128,7 @@ class KitchenModel {
     String? deliveryTime,
     String? businessHours,
     bool? isOpen,
+    String? manualOverride,
     bool? isVacationMode,
     String? vacationReturnDate,
     String? vacationMessage,
@@ -164,6 +167,7 @@ class KitchenModel {
       deliveryTime: deliveryTime ?? this.deliveryTime,
       businessHours: businessHours ?? this.businessHours,
       isOpen: isOpen ?? this.isOpen,
+      manualOverride: manualOverride ?? this.manualOverride,
       isVacationMode: isVacationMode ?? this.isVacationMode,
       vacationReturnDate: vacationReturnDate ?? this.vacationReturnDate,
       vacationMessage: vacationMessage ?? this.vacationMessage,
@@ -343,11 +347,14 @@ class KitchenModel {
   /// Checks whether the kitchen is open.
   /// 1. Vacation Mode: If active, kitchen is temporarily closed with return notice.
   /// 2. Automatic Schedule: Kitchen automatically opens and closes based on set business hours.
-  /// 3. Manual Toggle: Within set hours, manual toggle allows chef to open/close anytime.
+  /// 3. Manual Override: Chef can toggle open earlier ('force_open') or close earlier ('force_closed').
   bool isCurrentlyOpenAt(DateTime targetTime) {
     if (isVacationMode) return false;
     final inSetHours = isTimeWithinBusinessHours(targetTime);
-    if (!inSetHours) return false;
+    if (!inSetHours) {
+      return manualOverride == 'force_open';
+    }
+    if (manualOverride == 'force_closed') return false;
     return isOpen;
   }
 
@@ -379,9 +386,13 @@ class KitchenModel {
     }
     final inSetHours = isTimeWithinBusinessHours(targetTime);
     if (!inSetHours) {
+      if (manualOverride == 'force_open') return 'Open Now (Opened Earlier)';
       return 'Closed (Hours: $businessHours)';
     }
-    return isOpen ? 'Open Now' : 'Temporarily Closed';
+    if (manualOverride == 'force_closed' || !isOpen) {
+      return 'Closed Early';
+    }
+    return 'Open Now';
   }
 
   String get openStatusText => getOpenStatusTextAt(getPacificTime());
@@ -443,6 +454,7 @@ class KitchenModel {
           ? json['business_hours'].toString()
           : '09:00 AM - 10:00 PM',
       isOpen: json['is_open'] == null ? true : (json['is_open'].toString() == '1' || json['is_open'] == true),
+      manualOverride: json['manual_override']?.toString().isNotEmpty == true ? json['manual_override'].toString() : 'auto',
       isVacationMode: json['vacation_mode']?.toString() == '1',
       vacationReturnDate: json['vacation_return_date']?.toString(),
       vacationMessage: json['vacation_message']?.toString(),

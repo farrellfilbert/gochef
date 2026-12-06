@@ -78,7 +78,35 @@ void main() {
 
       final testTime = DateTime.utc(2026, 11, 4, 12, 0); // Noon
       expect(kitchen.isCurrentlyOpenAt(testTime), isFalse);
-      expect(kitchen.getOpenStatusTextAt(testTime), equals('Temporarily Closed'));
+      expect(kitchen.getOpenStatusTextAt(testTime), equals('Closed Early'));
+    });
+
+    test('Manual override force_open opens kitchen earlier before scheduled hours', () {
+      final kitchen = KitchenModel(
+        id: 28,
+        name: 'Coronita',
+        businessHours: '10:00 AM - 5:00 PM',
+        isOpen: true,
+        manualOverride: 'force_open',
+      );
+
+      final earlyMorning = DateTime.utc(2026, 11, 4, 8, 30); // 8:30 AM PST
+      expect(kitchen.isCurrentlyOpenAt(earlyMorning), isTrue);
+      expect(kitchen.getOpenStatusTextAt(earlyMorning), equals('Open Now (Opened Earlier)'));
+    });
+
+    test('Manual override force_closed closes kitchen early during scheduled hours', () {
+      final kitchen = KitchenModel(
+        id: 28,
+        name: 'Coronita',
+        businessHours: '10:00 AM - 5:00 PM',
+        isOpen: true,
+        manualOverride: 'force_closed',
+      );
+
+      final afternoon = DateTime.utc(2026, 11, 4, 14, 0); // 2:00 PM PST
+      expect(kitchen.isCurrentlyOpenAt(afternoon), isFalse);
+      expect(kitchen.getOpenStatusTextAt(afternoon), equals('Closed Early'));
     });
 
     test('Overnight business hours (6:00 PM - 2:00 AM)', () {

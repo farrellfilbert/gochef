@@ -22,15 +22,12 @@ class ContactSupportScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
           child: Column(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Image.asset(
-                  'assets/images/logo_sunset_black.jpg',
-                  width: 90,
-                  height: 90,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset('assets/images/logo.png', width: 90, height: 90, fit: BoxFit.cover),
-                ),
+              Image.asset(
+                'assets/images/logo.png',
+                width: 96,
+                height: 96,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Image.asset('assets/images/GoCheflogo.png', width: 96, height: 96, fit: BoxFit.contain),
               ),
               const SizedBox(height: 8),
               Opacity(

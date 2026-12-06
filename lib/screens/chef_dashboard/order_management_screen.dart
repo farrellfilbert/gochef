@@ -73,34 +73,38 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
       return;
     }
 
-    final newStatus = !_isOpen;
+    final currentlyEffectivelyOpen = _kitchen != null ? _kitchen!.isCurrentlyOpen : _isOpen;
+    final newStatus = !currentlyEffectivelyOpen;
+    final outsideHours = _kitchen != null &&
+        !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
+    final overrideVal = newStatus
+        ? (outsideHours ? 'force_open' : 'auto')
+        : (outsideHours ? 'auto' : 'force_closed');
     setState(() => _isTogglingStatus = true);
     try {
       final success = await ApiService.updateKitchen({
         'kitchen_id': _kitchenId,
         'is_open': newStatus ? 1 : 0,
+        'manual_override': overrideVal,
       });
 
       if (success && mounted) {
         setState(() {
           _isOpen = newStatus;
           if (_kitchen != null) {
-            _kitchen = _kitchen!.copyWith(isOpen: newStatus);
+            _kitchen = _kitchen!.copyWith(
+              isOpen: newStatus,
+              manualOverride: overrideVal,
+            );
           }
         });
-        final outsideHours = _kitchen != null &&
-            !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
                 Icon(
-                  newStatus
-                      ? (outsideHours ? Icons.schedule : Icons.check_circle)
-                      : Icons.pause_circle_outline,
-                  color: newStatus
-                      ? (outsideHours ? Colors.amber : const Color(0xFF10B981))
-                      : Colors.orangeAccent,
+                  newStatus ? Icons.check_circle : Icons.pause_circle_outline,
+                  color: newStatus ? const Color(0xFF10B981) : Colors.orangeAccent,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -108,9 +112,11 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                   child: Text(
                     newStatus
                         ? (outsideHours
-                            ? 'Toggle ON, but current PST time is outside set hours ($_businessHours).'
+                            ? '🟢 Kitchen opened earlier! Now OPEN and accepting orders.'
                             : '🟢 Kitchen is now OPEN and accepting orders!')
-                        : '⏸️ Kitchen closed early / paused manually.',
+                        : (outsideHours
+                            ? '⏸️ Kitchen returned to auto-schedule (closed outside hours).'
+                            : '⏸️ Kitchen closed early manually.'),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
@@ -404,10 +410,12 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                   onPressed: () async {
                     final formatted = '${_format12h(openTime)} - ${_format12h(closeTime)} PST';
                     if (_kitchenId != null) {
+                      final overrideVal = modalIsOpen ? 'auto' : 'force_closed';
                       await ApiService.updateKitchen({
                         'kitchen_id': _kitchenId,
                         'business_hours': formatted,
                         'is_open': modalIsOpen ? 1 : 0,
+                        'manual_override': overrideVal,
                       });
                       if (mounted) {
                         setState(() {
@@ -417,6 +425,7 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                             _kitchen = _kitchen!.copyWith(
                               businessHours: formatted,
                               isOpen: modalIsOpen,
+                              manualOverride: overrideVal,
                             );
                           }
                         });
@@ -457,8 +466,14 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
     }
 
     final effectivelyOpen = _kitchen != null ? _kitchen!.isCurrentlyOpen : _isOpen;
-    final activeColor = effectivelyOpen ? const Color(0xFF10B981) : (_isOpen ? Colors.amber : Colors.redAccent);
-    final labelText = effectivelyOpen ? 'Store Open' : (_isOpen ? 'Auto-Closed' : 'Closed Early');
+    final outsideHours = _kitchen != null &&
+        !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
+    final activeColor = effectivelyOpen
+        ? const Color(0xFF10B981)
+        : (outsideHours ? Colors.amber : Colors.redAccent);
+    final labelText = effectivelyOpen
+        ? (outsideHours ? 'Opened Early' : 'Store Open')
+        : (outsideHours ? 'Auto-Closed' : 'Closed Early');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),

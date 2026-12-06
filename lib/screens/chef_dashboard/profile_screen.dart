@@ -296,29 +296,32 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
 
   Future<void> _toggleKitchenStatus(bool newStatus) async {
     if (_kitchenId == null) return;
+    final outsideSetHours = _kitchen != null &&
+        !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
+    final overrideVal = newStatus
+        ? (outsideSetHours ? 'force_open' : 'auto')
+        : (outsideSetHours ? 'auto' : 'force_closed');
     setState(() {
       if (_kitchen != null) {
-        _kitchen = _kitchen!.copyWith(isOpen: newStatus);
+        _kitchen = _kitchen!.copyWith(
+          isOpen: newStatus,
+          manualOverride: overrideVal,
+        );
       }
     });
     final success = await ApiService.updateKitchen({
       'kitchen_id': _kitchenId,
       'is_open': newStatus ? 1 : 0,
+      'manual_override': overrideVal,
     });
     if (success && mounted) {
-      final outsideSetHours = _kitchen != null &&
-          !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: [
               Icon(
-                newStatus
-                    ? (outsideSetHours ? Icons.schedule : Icons.check_circle)
-                    : Icons.pause_circle_outline,
-                color: newStatus
-                    ? (outsideSetHours ? Colors.amber : const Color(0xFF10B981))
-                    : Colors.orangeAccent,
+                newStatus ? Icons.check_circle : Icons.pause_circle_outline,
+                color: newStatus ? const Color(0xFF10B981) : Colors.orangeAccent,
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -326,28 +329,23 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                 child: Text(
                   newStatus
                       ? (outsideSetHours
-                          ? 'Toggle ON, but current PST time is outside your set hours (${_kitchen!.businessHours}). Adjust hours if staying open now.'
+                          ? 'Kitchen opened earlier! Now OPEN and accepting orders.'
                           : 'Kitchen is now OPEN and accepting orders!')
-                      : 'Kitchen closed early / paused manually.',
+                      : (outsideSetHours
+                          ? 'Kitchen returned to auto-schedule (closed outside hours).'
+                          : 'Kitchen closed early manually.'),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ),
             ],
           ),
-          action: (newStatus && outsideSetHours)
-              ? SnackBarAction(
-                  label: 'Adjust Hours',
-                  textColor: AppColors.primary,
-                  onPressed: _showBusinessHoursDialog,
-                )
-              : null,
           backgroundColor: const Color(0xFF1E232E),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: const BorderSide(color: Colors.white12),
           ),
-          duration: Duration(seconds: (newStatus && outsideSetHours) ? 5 : 2),
+          duration: const Duration(seconds: 3),
         ),
       );
       _loadProfile();
@@ -491,11 +489,13 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                   onPressed: () async {
                     final formattedHours = '${_formatTime12Hour(openTime)} - ${_formatTime12Hour(closeTime)} PST';
                     if (_kitchenId != null) {
+                      final overrideVal = isOpen ? 'auto' : 'force_closed';
                       setState(() {
                         if (_kitchen != null) {
                           _kitchen = _kitchen!.copyWith(
                             businessHours: formattedHours,
                             isOpen: isOpen,
+                            manualOverride: overrideVal,
                           );
                         }
                       });
@@ -503,6 +503,7 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                         'kitchen_id': _kitchenId,
                         'business_hours': formattedHours,
                         'is_open': isOpen ? 1 : 0,
+                        'manual_override': overrideVal,
                       });
                       _loadProfile();
                     }
@@ -2711,15 +2712,18 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
     if (k.isVacationMode) {
       statusLabel = 'ON VACATION';
       statusColor = Colors.amber;
+    } else if (effectivelyOpen && !inHours) {
+      statusLabel = 'OPEN EARLIER (MANUAL)';
+      statusColor = const Color(0xFF10B981);
     } else if (effectivelyOpen) {
       statusLabel = 'OPEN NOW';
       statusColor = const Color(0xFF10B981);
-    } else if (!k.isOpen) {
-      statusLabel = 'CLOSED EARLY';
-      statusColor = Colors.orangeAccent;
-    } else {
+    } else if (!inHours) {
       statusLabel = 'AUTO-CLOSED (OUTSIDE HOURS)';
       statusColor = Colors.redAccent;
+    } else {
+      statusLabel = 'CLOSED EARLY';
+      statusColor = Colors.orangeAccent;
     }
 
     return Container(
@@ -2764,12 +2768,14 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    k.isOpen ? 'Open Toggle' : 'Closed Early',
+                    effectivelyOpen
+                        ? (inHours ? 'Open' : 'Open Earlier')
+                        : (inHours ? 'Closed Early' : 'Open Earlier'),
                     style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(width: 4),
                   Switch(
-                    value: k.isOpen,
+                    value: effectivelyOpen,
                     activeThumbColor: const Color(0xFF10B981),
                     onChanged: _toggleKitchenStatus,
                   ),
@@ -2801,8 +2807,10 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
                     const SizedBox(height: 3),
                     Text(
                       inHours
-                          ? 'Auto-closes at closing time if you don\'t close early'
-                          : 'Currently outside scheduled hours • Adjust time to open now',
+                          ? 'Auto-closes at closing time • Toggle off to close early'
+                          : (effectivelyOpen
+                              ? 'Opened early manually • Toggle off to return to auto-schedule'
+                              : 'Auto-opens on schedule • Toggle on to open earlier'),
                       style: const TextStyle(color: Colors.white60, fontSize: 11),
                     ),
                   ],

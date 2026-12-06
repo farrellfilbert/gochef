@@ -388,19 +388,16 @@ class _LoginScreenState extends State<LoginScreen>
             offset: Offset(0, _floatAnimation.value * 0.3),
             child: child,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: Image.asset(
-              'assets/images/logo_sunset_black.jpg',
+          child: Image.asset(
+            'assets/images/logo.png',
+            width: 128,
+            height: 128,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Image.asset(
+              'assets/images/GoCheflogo.png',
               width: 128,
               height: 128,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Image.asset(
-                'assets/images/logo.png',
-                width: 128,
-                height: 128,
-                fit: BoxFit.cover,
-              ),
+              fit: BoxFit.contain,
             ),
           ),
         ),

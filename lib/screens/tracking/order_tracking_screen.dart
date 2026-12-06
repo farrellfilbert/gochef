@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:go_chef_app/theme/app_colors.dart';
@@ -266,28 +267,51 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      child: Builder(
+                        builder: (btnContext) => ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.share, size: 18),
+                          label: const Text('Share Receipt', style: TextStyle(fontWeight: FontWeight.bold)),
+                          onPressed: () async {
+                            final itemLines = _orderItems
+                                    ?.map((it) => '- ${it.quantity}x ${it.name} (\$${(it.price * it.quantity).toStringAsFixed(2)})')
+                                    .join('\n') ??
+                                '${widget.itemsCount} item(s)';
+                            final receiptText = 'GoChef Order Receipt\n'
+                                'Order #${widget.orderId}\n'
+                                'Kitchen: ${widget.kitchenName}\n'
+                                'Status: $_currentStatus\n'
+                                'Items:\n$itemLines\n'
+                                'Total: \$${widget.totalAmount.toStringAsFixed(2)}\n\n'
+                                'Thank you for using GoChef!';
+                            final box = btnContext.findRenderObject() as RenderBox?;
+                            final origin = box != null && box.hasSize
+                                ? box.localToGlobal(Offset.zero) & box.size
+                                : null;
+                            try {
+                              await Share.share(
+                                receiptText,
+                                subject: 'GoChef Receipt #${widget.orderId}',
+                                sharePositionOrigin: origin,
+                              );
+                            } catch (_) {
+                              await Clipboard.setData(ClipboardData(text: receiptText));
+                              if (btnContext.mounted) {
+                                ScaffoldMessenger.of(btnContext).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Receipt copied to clipboard!'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
+                            }
+                          },
                         ),
-                        icon: const Icon(Icons.share, size: 18),
-                        label: const Text('Share Receipt', style: TextStyle(fontWeight: FontWeight.bold)),
-                        onPressed: () {
-                          final itemLines = _orderItems?.map((it) => '- ${it.quantity}x ${it.name} (\$${(it.price * it.quantity).toStringAsFixed(2)})').join('\n') ?? '${widget.itemsCount} item(s)';
-                          Share.share(
-                            'GoChef Order Receipt\n'
-                            'Order #${widget.orderId}\n'
-                            'Kitchen: ${widget.kitchenName}\n'
-                            'Status: $_currentStatus\n'
-                            'Items:\n$itemLines\n'
-                            'Total: \$${widget.totalAmount.toStringAsFixed(2)}\n\n'
-                            'Thank you for using GoChef!',
-                            subject: 'GoChef Receipt #${widget.orderId}',
-                          );
-                        },
                       ),
                     ),
                     const SizedBox(width: 12),

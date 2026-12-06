@@ -81,6 +81,7 @@ flutter:
     - assets/images/
     - assets/images/GoCheflogo.png
     - assets/images/logo.png
+    - assets/images/logo_traditional_dark.png
     - assets/images/logo_sunset_black.jpg
     - assets/images/logo_sunset_neon.jpg
     - assets/images/home_nav.png
