@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_chef_app/theme/app_colors.dart';
 import 'package:go_chef_app/theme/app_text_styles.dart';
 import 'package:share_plus/share_plus.dart';
@@ -279,23 +280,45 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          final receiptText = 'GoChef Order Receipt\n'
-                              'Order ID: #${order.id}\n'
-                              'Kitchen: ${order.kitchenName}\n'
-                              'Date: ${order.date}\n'
-                              'Total: \$${order.totalAmount.toStringAsFixed(2)}\n'
-                              'Status: ${order.status}\n'
-                              'thegrubnextdoor.com';
-                          Share.share(receiptText);
-                        },
-                        icon: const Icon(Icons.share, color: Colors.white, size: 18),
-                        label: const Text('Share Receipt', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      child: Builder(
+                        builder: (btnContext) => OutlinedButton.icon(
+                          onPressed: () async {
+                            final receiptText = 'GoChef Order Receipt\n'
+                                'Order ID: #${order.id}\n'
+                                'Kitchen: ${order.kitchenName}\n'
+                                'Date: ${order.date}\n'
+                                'Total: \$${order.totalAmount.toStringAsFixed(2)}\n'
+                                'Status: ${order.status}\n'
+                                'thegrubnextdoor.com';
+                            final box = btnContext.findRenderObject() as RenderBox?;
+                            final origin = box != null && box.hasSize
+                                ? box.localToGlobal(Offset.zero) & box.size
+                                : null;
+                            try {
+                              await Share.share(
+                                receiptText,
+                                subject: 'GoChef Receipt #${order.id}',
+                                sharePositionOrigin: origin,
+                              );
+                            } catch (_) {
+                              await Clipboard.setData(ClipboardData(text: receiptText));
+                              if (btnContext.mounted) {
+                                ScaffoldMessenger.of(btnContext).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Receipt copied to clipboard!'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          icon: const Icon(Icons.share, color: Colors.white, size: 18),
+                          label: const Text('Share Receipt', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          ),
                         ),
                       ),
                     ),

@@ -53,7 +53,7 @@ class OrderCompleteScreen extends StatelessWidget {
                     image: DecorationImage(
                       image: hasCustomAvatar
                           ? NetworkImage(snapshot.data!.avatar)
-                          : const AssetImage('assets/images/logo_sunset_black.jpg') as ImageProvider,
+                          : const AssetImage('assets/images/GoCheflogo.png') as ImageProvider,
                       fit: BoxFit.cover,
                       onError: (_, __) {},
                     ),
