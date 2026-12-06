@@ -677,7 +677,50 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
       ),
       body: Column(
         children: [
-          if (!_isOpen)
+          if (!(_kitchen?.isCurrentlyOpen ?? _isOpen) &&
+              _kitchen != null &&
+              !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime()))
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: Colors.amber.withValues(alpha: 0.14),
+              child: Row(
+                children: [
+                  const Icon(Icons.nights_stay_outlined, color: Colors.amber, size: 19),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Auto-closed outside set hours ($_businessHours).',
+                      style: const TextStyle(color: Colors.amber, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _toggleStoreStatus,
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.amber,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Open Earlier', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                  const SizedBox(width: 6),
+                  TextButton(
+                    onPressed: _showAdjustHoursDialog,
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.amber,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Adjust Hours', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
+              ),
+            )
+          else if (!(_kitchen?.isCurrentlyOpen ?? _isOpen))
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -702,35 +745,6 @@ class _ChefOrdersScreenState extends State<ChefOrdersScreen> {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: const Text('Open Store', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  ),
-                ],
-              ),
-            )
-          else if (_kitchen != null && !_kitchen!.isTimeWithinBusinessHours(KitchenModel.getPacificTime()))
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: Colors.amber.withValues(alpha: 0.14),
-              child: Row(
-                children: [
-                  const Icon(Icons.nights_stay_outlined, color: Colors.amber, size: 19),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Auto-closed outside set hours ($_businessHours).',
-                      style: const TextStyle(color: Colors.amber, fontSize: 12.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _showAdjustHoursDialog,
-                    style: TextButton.styleFrom(
-                      backgroundColor: Colors.amber,
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Text('Adjust Hours', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   ),
                 ],
               ),

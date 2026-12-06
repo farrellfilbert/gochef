@@ -2957,7 +2957,9 @@ class _ChefProfileScreenState extends State<ChefProfileScreen> {
           iconColor: isCurrentlyOpen ? const Color(0xFF10B981) : Colors.orangeAccent,
           title: 'Hours & Status',
           subtitle: '$hoursShort PST',
-          badgeText: isCurrentlyOpen ? 'OPEN' : (_kitchen?.isOpen == false ? 'PAUSED' : 'CLOSED'),
+          badgeText: isCurrentlyOpen
+              ? 'OPEN'
+              : ((_kitchen?.manualOverride == 'force_closed' || _kitchen?.isOpen == false) ? 'CLOSED EARLY' : 'CLOSED'),
           badgeColor: isCurrentlyOpen ? const Color(0xFF10B981) : Colors.redAccent,
           onTap: _showBusinessHoursDialog,
         ),

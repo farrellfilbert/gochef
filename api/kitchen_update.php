@@ -66,11 +66,17 @@ if (isset($data->delivery_time)) {
     $types .= "s";
 }
 if (isset($data->business_hours)) {
+    try {
+        $pdo->exec("ALTER TABLE kitchens ADD COLUMN business_hours VARCHAR(255) DEFAULT '09:00 AM - 10:00 PM'");
+    } catch (Exception $e) {}
     $updateFields[] = "business_hours = ?";
     $params[] = $data->business_hours;
     $types .= "s";
 }
 if (isset($data->is_open)) {
+    try {
+        $pdo->exec("ALTER TABLE kitchens ADD COLUMN is_open TINYINT(1) DEFAULT 1");
+    } catch (Exception $e) {}
     $updateFields[] = "is_open = ?";
     $params[] = intval($data->is_open);
     $types .= "i";
