@@ -18,6 +18,7 @@ import '../../widgets/custom_app_bar_title.dart';
 import '../../widgets/notification_bell.dart';
 import '../../widgets/cart_icon_button.dart';
 import '../../widgets/chat_icon_button.dart';
+import '../../widgets/chef_tier_badge.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -593,42 +594,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       fit: BoxFit.cover,
                     ),
                   ),
-                  if (kitchen.isSuperChef)
-                    Positioned(
-                      top: 14,
-                      left: 14,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF6B21A8),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFFACC15), width: 1.2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF6B21A8).withValues(alpha: 0.5),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.stars, color: Color(0xFFFACC15), size: 12),
-                            SizedBox(width: 4),
-                            Text(
-                              'SUPER CHEF',
-                              style: TextStyle(
-                                color: Color(0xFFFACC15),
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  Positioned(
+                    top: 14,
+                    left: 14,
+                    child: ChefTierBadge(isSuperChef: kitchen.isSuperChef),
+                  ),
                   Positioned(
                     top: 16,
                     right: 16,

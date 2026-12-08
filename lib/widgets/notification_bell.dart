@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
+import '../services/app_badge_service.dart';
+import '../services/audio_service.dart';
 import '../screens/notifications/notifications_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
-import '../utils/web_js.dart';
 
 class NotificationBell extends StatefulWidget {
   final Color iconColor;
@@ -41,9 +41,11 @@ class _NotificationBellState extends State<NotificationBell> {
       final counts = await ApiService.getUnreadCounts();
       if (mounted) {
         final newCount = (counts['unread_notifications'] as int?) ?? 0;
+        final unreadMessages = (counts['unread_messages'] as int?) ?? 0;
+        AppBadgeService.updateBadge(newCount + unreadMessages);
         // ONLY play sound when a NEW notification arrives while already on the screen (never on initial load)
-        if (!isInitial && _prevUnreadCount != null && newCount > _prevUnreadCount! && kIsWeb) {
-          try { WebJs.callMethod('goChefPlayNotification', []); } catch (_) {}
+        if (!isInitial && _prevUnreadCount != null && newCount > _prevUnreadCount!) {
+          AudioService.playNotification();
         }
         setState(() {
           _prevUnreadCount = newCount;

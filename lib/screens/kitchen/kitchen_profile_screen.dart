@@ -13,6 +13,7 @@ import '../chat/chat_screen.dart';
 import '../cart/cart_screen.dart';
 import '../../utils/kitchen_compliance.dart';
 import '../../widgets/closed_kitchen_dialog.dart';
+import '../../widgets/chef_tier_badge.dart';
 
 class KitchenProfileScreen extends StatefulWidget {
   final int kitchenId;
@@ -337,29 +338,7 @@ class _KitchenProfileScreenState extends State<KitchenProfileScreen> {
                                     style: AppTextStyles.labelMono(color: AppColors.primary).copyWith(letterSpacing: 1, fontSize: 11, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(width: 6),
-                                  // SUPER CHEF Badge (Purple Label with Yellow Text)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF6B21A8),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: const Color(0xFFFACC15), width: 1),
-                                      boxShadow: [
-                                        BoxShadow(color: const Color(0xFF6B21A8).withValues(alpha: 0.5), blurRadius: 4),
-                                      ],
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.star, color: Color(0xFFFACC15), size: 10),
-                                        SizedBox(width: 3),
-                                        Text(
-                                          'SUPER CHEF',
-                                          style: TextStyle(color: Color(0xFFFACC15), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.5),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  ChefTierBadge(isSuperChef: kitchen.isSuperChef, compact: true),
                                   const Spacer(),
                                   _buildPaperworkButton(context, kitchen),
                                 ],

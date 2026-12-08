@@ -446,9 +446,14 @@ class _LoginScreenState extends State<LoginScreen>
                 style: AppTextStyles.headlineLgMobile(color: AppColors.onSurface),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Sign in to continue your culinary journey.',
-                style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Sign in to browse room service/like dining options near you!',
+                  maxLines: 1,
+                  style: AppTextStyles.bodyMd(color: AppColors.onSurfaceVariant),
+                ),
               ),
               const SizedBox(height: 24),
 

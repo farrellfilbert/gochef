@@ -105,28 +105,34 @@ void main() {
         name: 'Top Gourmet',
         rating: 4.9,
         totalReviews: 12,
+        soldMeals: 31,
+        fiveStarReviews: 10,
         isOpen: true,
       );
 
-      final newKitchen = KitchenModel(
+      final almostKitchen = KitchenModel(
         id: 202,
         name: 'Beginner Spot',
-        rating: 4.2,
-        totalReviews: 1,
+        rating: 5.0,
+        totalReviews: 10,
+        soldMeals: 30, // Needs > 30 sold meals
+        fiveStarReviews: 10,
         isOpen: true,
       );
 
-      final wakandaKitchen = KitchenModel(
+      final fewerReviewsKitchen = KitchenModel(
         id: 203,
-        name: 'Wakanda Kitchen Express',
-        rating: 4.0,
-        totalReviews: 0,
+        name: 'Rising Kitchen',
+        rating: 4.9,
+        totalReviews: 9,
+        soldMeals: 45,
+        fiveStarReviews: 9, // Needs >= 10 five-star reviews
         isOpen: true,
       );
 
       expect(topKitchen.isSuperChef, isTrue);
-      expect(newKitchen.isSuperChef, isFalse);
-      expect(wakandaKitchen.isSuperChef, isTrue);
+      expect(almostKitchen.isSuperChef, isFalse);
+      expect(fewerReviewsKitchen.isSuperChef, isFalse);
     });
 
     test('3. Food Allergy Matching & Safety Logic', () {

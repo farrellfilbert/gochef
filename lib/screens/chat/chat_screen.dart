@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../models/chat_model.dart';
 import '../../services/api_service.dart';
+import '../../services/audio_service.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
-import '../../utils/web_js.dart';
 
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
@@ -83,10 +82,10 @@ class _ChatScreenState extends State<ChatScreen> {
       }).toList();
 
       // Play sound if new message arrived from the other person during polling
-      if (isPolling && newMessages.length > _lastMessageCount && kIsWeb) {
+      if (isPolling && newMessages.length > _lastMessageCount) {
         final lastNew = newMessages.last;
         if (!lastNew.isMe) {
-          try { WebJs.callMethod('goChefPlayMessage', []); } catch (_) {}
+          AudioService.playMessage();
         }
       }
 

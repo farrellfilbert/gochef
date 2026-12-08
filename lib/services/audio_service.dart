@@ -1,16 +1,30 @@
 // lib/services/audio_service.dart
-// Plays notification sounds using Web Audio API on Web and SystemSound/Haptics on Mobile
+// Plays notification sounds using audioplayers WAV assets on Mobile and Web Audio API on Web
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../utils/web_js.dart';
 
 class AudioService {
+  static final AudioPlayer _player = AudioPlayer();
+
   /// Call this once on first user interaction to unlock audio context
   static void unlock() {
     if (!kIsWeb) return;
     try {
       WebJs.callMethod('goChefUnlockAudio', []);
     } catch (_) {}
+  }
+
+  static Future<void> _playAsset(String assetPath) async {
+    try {
+      await _player.stop();
+      await _player.play(AssetSource(assetPath));
+    } catch (_) {
+      try {
+        await SystemSound.play(SystemSoundType.alert);
+      } catch (_) {}
+    }
   }
 
   /// Play loud chime when chef receives an incoming order (Ding-Dong-Ding! 🛎️)
@@ -20,10 +34,8 @@ class AudioService {
         WebJs.callMethod('goChefPlayOrder', []);
       } catch (_) {}
     } else {
-      try {
-        SystemSound.play(SystemSoundType.alert);
-        HapticFeedback.heavyImpact();
-      } catch (_) {}
+      HapticFeedback.heavyImpact();
+      _playAsset('sounds/order_alert.wav');
     }
   }
 
@@ -34,10 +46,8 @@ class AudioService {
         WebJs.callMethod('goChefPlayNotification', []);
       } catch (_) {}
     } else {
-      try {
-        SystemSound.play(SystemSoundType.alert);
-        HapticFeedback.mediumImpact();
-      } catch (_) {}
+      HapticFeedback.mediumImpact();
+      _playAsset('sounds/notification_alert.wav');
     }
   }
 
@@ -48,10 +58,8 @@ class AudioService {
         WebJs.callMethod('goChefPlayMessage', []);
       } catch (_) {}
     } else {
-      try {
-        SystemSound.play(SystemSoundType.alert);
-        HapticFeedback.selectionClick();
-      } catch (_) {}
+      HapticFeedback.selectionClick();
+      _playAsset('sounds/message_alert.wav');
     }
   }
 }

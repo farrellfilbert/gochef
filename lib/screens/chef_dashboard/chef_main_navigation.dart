@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../services/api_service.dart';
+import '../../services/app_badge_service.dart';
 import '../../services/audio_service.dart';
 import 'analytics_screen.dart';
 import 'menu_management_screen.dart';
@@ -143,6 +144,7 @@ class _ChefMainNavigationState extends State<ChefMainNavigation> {
           _prevPendingOrders = newPendingOrders;
           _pendingOrders = newPendingOrders;
         });
+        AppBadgeService.updateBadge(newChats + newPendingOrders);
       }
     } catch (_) {}
   }

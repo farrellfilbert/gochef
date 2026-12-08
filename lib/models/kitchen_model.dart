@@ -45,6 +45,8 @@ class KitchenModel {
   final String coverImage;
   final double rating;
   final int totalReviews;
+  final int soldMeals;
+  final int fiveStarReviews;
   final String cuisineType;
   final String deliveryTime;
   final String businessHours;
@@ -84,6 +86,8 @@ class KitchenModel {
     this.coverImage = '',
     this.rating = 0.0,
     this.totalReviews = 0,
+    this.soldMeals = 0,
+    this.fiveStarReviews = 0,
     this.cuisineType = '',
     this.deliveryTime = '20-30 min',
     this.businessHours = '09:00 AM - 10:00 PM',
@@ -124,6 +128,8 @@ class KitchenModel {
     String? coverImage,
     double? rating,
     int? totalReviews,
+    int? soldMeals,
+    int? fiveStarReviews,
     String? cuisineType,
     String? deliveryTime,
     String? businessHours,
@@ -163,6 +169,8 @@ class KitchenModel {
       coverImage: coverImage ?? this.coverImage,
       rating: rating ?? this.rating,
       totalReviews: totalReviews ?? this.totalReviews,
+      soldMeals: soldMeals ?? this.soldMeals,
+      fiveStarReviews: fiveStarReviews ?? this.fiveStarReviews,
       cuisineType: cuisineType ?? this.cuisineType,
       deliveryTime: deliveryTime ?? this.deliveryTime,
       businessHours: businessHours ?? this.businessHours,
@@ -247,10 +255,7 @@ class KitchenModel {
     }
   }
 
-  bool get isSuperChef =>
-      (rating >= 4.8 && totalReviews >= 2) ||
-      isFeatured ||
-      name.toLowerCase().contains('wakanda');
+  bool get isSuperChef => soldMeals > 30 && fiveStarReviews >= 10;
 
   bool matchesRole(String role) {
     final lowerRole = role.toLowerCase().trim();
@@ -448,6 +453,8 @@ class KitchenModel {
       coverImage: ApiService.formatImageUrl(json['cover_image']),
       rating: double.tryParse(json['rating']?.toString() ?? '0') ?? 0.0,
       totalReviews: int.tryParse(json['total_reviews']?.toString() ?? '0') ?? 0,
+      soldMeals: int.tryParse(json['sold_meals']?.toString() ?? '0') ?? 0,
+      fiveStarReviews: int.tryParse(json['five_star_reviews']?.toString() ?? '0') ?? 0,
       cuisineType: json['cuisine_type'] ?? '',
       deliveryTime: json['delivery_time'] ?? '20-30 min',
       businessHours: json['business_hours'] != null && json['business_hours'].toString().isNotEmpty

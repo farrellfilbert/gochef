@@ -23,11 +23,17 @@ try {
     }
 
     if ($id > 0) {
-        $stmt = $pdo->prepare("SELECT k.*, u.name as chef_name FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.id = ?");
+        $stmt = $pdo->prepare("SELECT k.*, u.name as chef_name,
+            COALESCE((SELECT SUM(o.items_count) FROM orders o WHERE o.kitchen_id = k.id AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'canceled', 'pending_payment')), 0) as sold_meals,
+            COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.kitchen_id = k.id AND r.rating >= 5), 0) as five_star_reviews
+            FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.id = ?");
         $stmt->execute([$id]);
         $kitchen = $stmt->fetch();
     } else {
-        $stmt = $pdo->prepare("SELECT k.*, u.name as chef_name FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.user_id = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT k.*, u.name as chef_name,
+            COALESCE((SELECT SUM(o.items_count) FROM orders o WHERE o.kitchen_id = k.id AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'canceled', 'pending_payment')), 0) as sold_meals,
+            COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.kitchen_id = k.id AND r.rating >= 5), 0) as five_star_reviews
+            FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.user_id = ? LIMIT 1");
         $stmt->execute([$user_id]);
         $kitchen = $stmt->fetch();
         if ($kitchen) {

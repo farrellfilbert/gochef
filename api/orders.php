@@ -1,5 +1,7 @@
 <?php
 require_once 'db_connect.php';
+require_once 'auto_cancel_helper.php';
+autoCancelExpiredCartAndOrders($pdo);
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

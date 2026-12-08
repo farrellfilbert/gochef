@@ -9,6 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once 'db_connect.php';
+require_once 'auto_cancel_helper.php';
+autoCancelExpiredCartAndOrders($pdo);
 
 $method = $_SERVER['REQUEST_METHOD'];
 

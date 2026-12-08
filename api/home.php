@@ -1,5 +1,7 @@
 <?php
 require_once 'db_connect.php';
+require_once 'auto_cancel_helper.php';
+autoCancelExpiredCartAndOrders($pdo);
 
 // Home page aggregate data
 $data = [];
@@ -11,7 +13,13 @@ try {
 } catch(Exception $e) {}
 
 // Featured kitchens (Prioritize admin controlled is_featured flag)
-$stmt = $pdo->query("SELECT * FROM kitchens ORDER BY is_featured DESC, rating DESC, id DESC LIMIT 10");
+$stmt = $pdo->query("
+    SELECT k.*,
+        COALESCE((SELECT SUM(o.items_count) FROM orders o WHERE o.kitchen_id = k.id AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'canceled', 'pending_payment')), 0) as sold_meals,
+        COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.kitchen_id = k.id AND r.rating >= 5), 0) as five_star_reviews
+    FROM kitchens k
+    ORDER BY k.is_featured DESC, k.rating DESC, k.id DESC LIMIT 10
+");
 $kitchens = $stmt->fetchAll();
 foreach ($kitchens as &$k) {
     if (empty($k['cover_image'])) {

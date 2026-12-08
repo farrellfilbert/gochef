@@ -1,5 +1,7 @@
 <?php
 require_once 'db_connect.php';
+require_once 'auto_cancel_helper.php';
+autoCancelExpiredCartAndOrders($pdo);
 require_once 'email_helper.php';
 
 function parseKitchenTimeMinutes($str) {

@@ -50,7 +50,10 @@ if ($method === 'GET') {
     $search = isset($_GET['q']) ? trim($_GET['q']) : '';
     $cuisine = isset($_GET['cuisine']) ? trim($_GET['cuisine']) : '';
 
-    $sql = "SELECT k.*, u.name as chef_name FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.is_verified = 1 AND (k.status IS NULL OR k.status = 'active')";
+    $sql = "SELECT k.*, u.name as chef_name,
+        COALESCE((SELECT SUM(o.items_count) FROM orders o WHERE o.kitchen_id = k.id AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'canceled', 'pending_payment')), 0) as sold_meals,
+        COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.kitchen_id = k.id AND r.rating >= 5), 0) as five_star_reviews
+        FROM kitchens k LEFT JOIN users u ON k.user_id = u.id WHERE k.is_verified = 1 AND (k.status IS NULL OR k.status = 'active')";
     $params = [];
 
     if ($featured) {

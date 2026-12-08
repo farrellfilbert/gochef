@@ -212,6 +212,16 @@
       _getCtx();
     }, { once: false });
 
+    window.goChefSetAppBadge = function(count) {
+      try {
+        if (navigator.setAppBadge && count > 0) {
+          navigator.setAppBadge(count);
+        } else if (navigator.clearAppBadge && (!count || count <= 0)) {
+          navigator.clearAppBadge();
+        }
+      } catch(e) {}
+    };
+
     // HTML5 Real GPS Geolocation for Web
     window.goChefGetLocation = function(successCallback, errorCallback) {
       if (!navigator.geolocation) {
