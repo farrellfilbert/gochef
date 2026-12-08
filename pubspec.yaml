@@ -52,6 +52,7 @@ dependencies:
   cached_network_image: ^3.4.1
   webview_flutter: ^4.10.0
   intl: ^0.19.0
+  video_player: ^2.11.1
 
 
 dev_dependencies:
@@ -85,6 +86,7 @@ flutter:
     - assets/images/logo_sunset_black.jpg
     - assets/images/logo_sunset_neon.jpg
     - assets/images/home_nav.png
+    - assets/videos/gochef_about.mp4
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

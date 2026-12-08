@@ -136,6 +136,7 @@ class ApiService {
 
   static UserModel? _cachedProfile;
   static DateTime? _profileLastFetch;
+  static final ValueNotifier<String?> profileAvatarNotifier = ValueNotifier<String?>(null);
   static Map<String, dynamic>? _cachedHomeData;
   static DateTime? _homeDataLastFetch;
 
@@ -163,6 +164,7 @@ class ApiService {
         if (data['success'] == true) {
           _cachedProfile = UserModel.fromJson(data['data']);
           _profileLastFetch = DateTime.now();
+          profileAvatarNotifier.value = _cachedProfile!.avatar;
           return _cachedProfile!;
         }
       }

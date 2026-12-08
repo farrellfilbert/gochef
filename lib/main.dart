@@ -287,7 +287,7 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int _currentIndex = 0;
-  
+
   final List<Widget> _screens = [
     const HomeScreen(),
     const SearchScreen(),
@@ -295,6 +295,45 @@ class _MainNavigationState extends State<MainNavigation> {
     const FavoritesScreen(),
     const UserProfileScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    ApiService.getProfile().then((_) {}, onError: (_) {});
+  }
+
+  Widget _buildProfileNavIcon({
+    required String? avatarUrl,
+    required bool isActive,
+    required Color fallbackColor,
+  }) {
+    final trimmed = avatarUrl?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return Icon(isActive ? Icons.person : Icons.person_outline, color: fallbackColor);
+    }
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: isActive ? AppColors.primary : fallbackColor.withValues(alpha: 0.45),
+          width: isActive ? 2.0 : 1.2,
+        ),
+      ),
+      child: ClipOval(
+        child: Image.network(
+          trimmed,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Icon(
+            isActive ? Icons.person : Icons.person_outline,
+            color: fallbackColor,
+            size: 18,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -366,8 +405,22 @@ class _MainNavigationState extends State<MainNavigation> {
                 label: AppStateService.tr('favorites'),
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline, color: unselectedColor),
-                activeIcon: Icon(Icons.person, color: selectedColor),
+                icon: ValueListenableBuilder<String?>(
+                  valueListenable: ApiService.profileAvatarNotifier,
+                  builder: (_, avatarUrl, __) => _buildProfileNavIcon(
+                    avatarUrl: avatarUrl,
+                    isActive: false,
+                    fallbackColor: unselectedColor,
+                  ),
+                ),
+                activeIcon: ValueListenableBuilder<String?>(
+                  valueListenable: ApiService.profileAvatarNotifier,
+                  builder: (_, avatarUrl, __) => _buildProfileNavIcon(
+                    avatarUrl: avatarUrl,
+                    isActive: true,
+                    fallbackColor: selectedColor,
+                  ),
+                ),
                 label: AppStateService.tr('profile'),
               ),
             ],
