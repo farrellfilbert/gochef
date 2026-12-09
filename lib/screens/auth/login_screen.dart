@@ -441,9 +441,28 @@ class _LoginScreenState extends State<LoginScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ─── Welcome Text ───
-              Text(
-                'Welcome Back',
-                style: AppTextStyles.headlineLgMobile(color: AppColors.onSurface),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Welcome Back  ',
+                        style: AppTextStyles.headlineLgMobile(color: AppColors.onSurface),
+                      ),
+                      const TextSpan(
+                        text: '…There’s No Plates Like Home!',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                ),
               ),
               const SizedBox(height: 8),
               FittedBox(

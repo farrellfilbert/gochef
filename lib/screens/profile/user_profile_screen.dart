@@ -1936,7 +1936,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               ),
                               ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.error,
+                                  backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
@@ -1958,15 +1958,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         }
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.redAccent),
+                        side: const BorderSide(color: AppColors.primary),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.logout, color: Colors.redAccent),
+                          const Icon(Icons.logout, color: AppColors.primary),
                           const SizedBox(width: 8),
-                          Text('Log Out', style: AppTextStyles.bodyMd(color: Colors.redAccent)),
+                          Text('Log Out', style: AppTextStyles.bodyMd(color: AppColors.primary)),
                         ],
                       ),
                     ),
