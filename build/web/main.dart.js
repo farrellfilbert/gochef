@@ -131921,7 +131921,7 @@ s=r?0:1
 this.b.zh(s)},
 $S:0}
 A.aHw.prototype={
-$2(a,b){var s,r,q=null,p=A.jm("assets/images/logo.png",q,new A.aHv(),B.cf,110,110),o=A.jq(A.c("The GRUB Next Door",q,q,q,q,A.w().$4$color$fontSize$fontWeight$height(B.c,16,B.u,1.5).J0(16,B.p,1.2),q,q,q),0.95),n=A.c("GoChef connects foodies with at-home; chefs, vetted cooks, food trucks, street vendors & caterers to provide home cooked room service like dining options nearby, convenient & good just for you!",q,q,q,q,A.w().$4$color$fontSize$fontWeight$height(B.c.m(0.95),16,B.u,1.5),B.aW,q,q),m=A.e(16),l=A.e(16),k=A.J(B.ap,1),j=this.a
+$2(a,b){var s,r,q=null,p=A.jm("assets/images/logo.png",q,new A.aHv(),B.cf,110,110),o=A.jq(A.c("The GRUB Next Door",q,q,q,q,A.w().$4$color$fontSize$fontWeight$height(B.c,16,B.u,1.5).J0(16,B.p,1.2),q,q,q),0.95),n=A.c("GoChef connects millions of foodies with (Eat LOCAL) at-home chefs that offer; on-demand, fresh-to-order and quality care room-service like dining options for a cultural, culinary, communal experience we call \u2018No Plates Like Home\u2019. -GoChef x The GRUB Next Door!",q,q,q,q,A.w().$4$color$fontSize$fontWeight$height(B.c.m(0.95),16,B.u,1.5),B.aW,q,q),m=A.e(16),l=A.e(16),k=A.J(B.ap,1),j=this.a
 if(j.e&&j.d!=null){s=j.d
 r=s.a.as
 r=A.bJR(A.bmB(B.Z,A.aY(new A.MO(s,q),r.b,r.a),B.aG))

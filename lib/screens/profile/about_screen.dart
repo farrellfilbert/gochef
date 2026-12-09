@@ -96,7 +96,7 @@ class _AboutScreenState extends State<AboutScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'GoChef connects foodies with at-home; chefs, vetted cooks, food trucks, street vendors & caterers to provide home cooked room service like dining options nearby, convenient & good just for you!',
+                      'GoChef connects millions of foodies with (Eat LOCAL) at-home chefs that offer; on-demand, fresh-to-order and quality care room-service like dining options for a cultural, culinary, communal experience we call ‘No Plates Like Home’. -GoChef x The GRUB Next Door!',
                       style: AppTextStyles.bodyMd(color: Colors.white.withValues(alpha: 0.95)),
                       textAlign: TextAlign.center,
                     ),
