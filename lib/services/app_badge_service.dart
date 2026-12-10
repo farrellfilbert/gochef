@@ -1,8 +1,9 @@
-import 'package:app_badge_plus/app_badge_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import '../utils/web_js.dart';
 
 class AppBadgeService {
+  static const MethodChannel _channel = MethodChannel('com.gochef/badge');
   static int _lastCount = -1;
 
   /// Updates the home-screen app icon notification badge count (iOS, Android, and PWA Web).
@@ -19,10 +20,7 @@ class AppBadgeService {
     }
 
     try {
-      final supported = await AppBadgePlus.isSupported();
-      if (supported) {
-        await AppBadgePlus.updateBadge(normalized);
-      }
+      await _channel.invokeMethod('updateBadge', {'count': normalized});
     } catch (_) {
       // Ignore on unsupported launchers / test bindings
     }
