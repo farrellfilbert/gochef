@@ -96,9 +96,9 @@ class _AboutScreenState extends State<AboutScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'GoChef connects millions of foodies with (Eat LOCAL) at-home chefs that offer; on-demand, fresh-to-order and quality care room-service like dining options for a cultural, culinary, communal experience we call ‘No Plates Like Home’. -GoChef x The GRUB Next Door!',
+                      'GoChef connects millions of foodies with (Eat LOCAL) at-home chefs that offer; on-demand, fresh-to-order and quality care room-service like dining options for a cultural, culinary, communal experience we call ‘The GRUB Next Door’. -GoChef x There\'s No Plate Like Home!',
                       style: AppTextStyles.bodyMd(color: Colors.white.withValues(alpha: 0.95)),
-                      textAlign: TextAlign.center,
+                      textAlign: TextAlign.justify,
                     ),
                     const SizedBox(height: 24),
                     ClipRRect(
